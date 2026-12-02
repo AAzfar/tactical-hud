@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+
+# Release signing (see tools/make-release-key.sh)
+keystore.properties
+*.jks
+*.keystore
