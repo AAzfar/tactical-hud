@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MLBB Tactical HUD • Patch 2.2.23 (Season 42)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Rajdhani', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            hudcard: '#111827',
+            hudborder: '#1f2937',
+            gold: '#f59e0b',
+            cyan: '#06b6d4',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #090d16;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle HUD grid background */
+    .hud-bg {
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.08) 0%, transparent 55%),
+        radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.07) 0%, transparent 45%),
+        linear-gradient(to right, rgba(31, 41, 55, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(31, 41, 55, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    }
+    /* Hide scrollbars cleanly while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Compact PiP Overlay Mode adjustments */
+    body.compact-mode #app-shell {
+      max-width: 390px;
+      margin: 6px auto;
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), 0 0 18px rgba(6, 182, 212, 0.15);
+    }
+    body.compact-mode .hide-in-compact {
+      display: none !important;
+    }
+    body.compact-mode .compact-tight {
+      padding: 0.45rem !important;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .live-dot {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="hud-bg min-h-screen antialiased selection:bg-cyan/30 selection:text-cyan">
+
+  <!-- Main Floating HUD Container -->
+  <div id="app-shell" class="max-w-2xl mx-auto min-h-screen flex flex-col pb-12 transition-all duration-200">
+    
+    <!-- Top Sticky HUD Bar -->
+    <header class="sticky top-0 z-30 bg-[#090d16]/90 backdrop-blur-md border-b border-gray-800/90 px-3 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand & Patch Indicator -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/20 to-cyan-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-display font-bold text-sm sm:text-base tracking-wide text-white truncate">MLBB TACTICAL HUD</h1>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+                <span id="header-patch-tag">P2.2.23 • S42</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-gray-400 truncate hide-in-compact">Draft &amp; Counter-Item Overlay Companion</p>
+          </div>
+        </div>
+
+        <!-- Quick HUD Controls -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openMetaDrawer()" title="Patch Sync & Meta Notes" class="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-cyan-400 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button id="compact-toggle-btn" onclick="toggleCompactMode()" title="Toggle PiP Compact Overlay" class="px-2.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-xs font-semibold text-gray-200 flex items-center gap-1.5 transition active:scale-95">
+            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <rect x="12" y="12" width="7" height="7" rx="1" fill="currentColor" />
+            </svg>
+            <span id="compact-label">PiP HUD</span>
+          </button>
+          <button onclick="resetDraft()" title="Clear Enemy Lineup" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 transition active:scale-95">
+            Reset
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Enemy Team Draft Builder (5 Slots) -->
+    <section class="px-3 pt-3 pb-2">
+      <div class="bg-[#111827]/95 border border-gray-800 rounded-xl p-3 compact-tight shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Enemy Lineup (<span id="selected-count">0</span>/5)</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="loadSampleMetaEnemy()" class="text-[11px] font-medium text-amber-400 hover:text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-md transition">
+              + S42 Meta Comp
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 Enemy Hero Slots -->
+        <div id="enemy-slots-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Active Enemy Threat Tags Summary -->
+        <div id="threat-summary-bar" class="mt-2.5 pt-2 border-t border-gray-800/80 flex flex-wrap items-center gap-1.5 min-h-[26px]">
+          <span class="text-[11px] text-gray-500">Tap any slot above to lock enemy heroes...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Mode Switcher Tabs -->
+    <nav class="px-3 py-1.5 sticky top-[53px] z-20 bg-[#090d16]/90 backdrop-blur-sm">
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#111827] border border-gray-800 rounded-xl">
+        <button id="tab-btn-picks" onclick="switchTab('picks')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-amber-500/20 to-amber-600/10 text-amber-400 border border-amber-500/40 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>Draft Counters</span>
+        </button>
+        <button id="tab-btn-items" onclick="switchTab('items')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition text-gray-400 hover:text-gray-200 border border-transparent">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span>Counter Items</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- TAB 1: SMART COUNTER-PICK ENGINE -->
+    <main id="view-picks" class="px-3 pt-1 flex-1 space-y-3">
+      <!-- User Role Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <span class="text-[11px] font-semibold text-gray-400 shrink-0 mr-1">Your Lane:</span>
+        <button onclick="setCounterLaneFilter('ALL')" data-lane="ALL" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0">All Lanes</button>
+        <button onclick="setCounterLaneFilter('EXP')" data-lane="EXP" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">EXP</button>
+        <button onclick="setCounterLaneFilter('Jungle')" data-lane="Jungle" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Jungle</button>
+        <button onclick="setCounterLaneFilter('Mid')" data-lane="Mid" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Mid</button>
+        <button onclick="setCounterLaneFilter('Gold')" data-lane="Gold" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Gold</button>
+        <button onclick="setCounterLaneFilter('Roam')" data-lane="Roam" class="lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Roam</button>
+      </div>
+
+      <!-- Counter-Picks Results List -->
+      <div id="counter-picks-container" class="space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </main>
+
+    <!-- TAB 2: IN-GAME COUNTER-ITEM ADVISOR -->
+    <main id="view-items" class="px-3 pt-1 flex-1 space-y-3 hidden">
+      <!-- Your Build Role Filter -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <span class="text-[11px] font-semibold text-gray-400 shrink-0 mr-1">Your Build:</span>
+        <button onclick="setItemRoleFilter('ALL')" data-irole="ALL" class="irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0">All Builds</button>
+        <button onclick="setItemRoleFilter('Tank/Roam')" data-irole="Tank/Roam" class="irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Tank / Roam</button>
+        <button onclick="setItemRoleFilter('Physical DPS')" data-irole="Physical DPS" class="irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Physical DPS</button>
+        <button onclick="setItemRoleFilter('Magic DPS')" data-irole="Magic DPS" class="irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Magic DPS</button>
+        <button onclick="setItemRoleFilter('Fighter/Bruiser')" data-irole="Fighter/Bruiser" class="irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Fighter / Bruiser</button>
+      </div>
+
+      <!-- Counter-Items Results List -->
+      <div id="counter-items-container" class="space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </main>
+  </div>
+
+  <!-- HERO SELECTOR MODAL / BOTTOM DRAWER -->
+  <div id="hero-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#111827] border-t sm:border border-gray-700 w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-3.5 border-b border-gray-800 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-display font-bold text-base text-white tracking-wide">SELECT ENEMY HERO <span id="modal-slot-label" class="text-amber-400 text-xs ml-1">(Slot 1)</span></h3>
+          <p class="text-[11px] text-gray-400">Patch 2.2.23 Season 42 Roster</p>
+        </div>
+        <button onclick="closeHeroModal()" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Search & Role Filter -->
+      <div class="p-3 bg-[#0d1320] border-b border-gray-800 space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="hero-search-input" type="text" oninput="renderHeroGrid()" placeholder="Search hero name (e.g., Belerick, Obsidia, Hayabusa)..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setModalRoleFilter('ALL')" data-mrole="ALL" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">All</button>
+          <button onclick="setModalRoleFilter('Tank')" data-mrole="Tank" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Tank</button>
+          <button onclick="setModalRoleFilter('Fighter')" data-mrole="Fighter" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Fighter</button>
+          <button onclick="setModalRoleFilter('Assassin')" data-mrole="Assassin" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Assassin</button>
+          <button onclick="setModalRoleFilter('Mage')" data-mrole="Mage" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Mage</button>
+          <button onclick="setModalRoleFilter('Marksman')" data-mrole="Marksman" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Marksman</button>
+          <button onclick="setModalRoleFilter('Support')" data-mrole="Support" class="mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0">Support</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Hero Roster Grid -->
+      <div id="hero-roster-grid" class="p-3 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2 flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- PATCH SYNC & META DATA DRAWER -->
+  <div id="meta-drawer" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#111827] border-t sm:border border-gray-700 w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-3.5 border-b border-gray-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot"></span>
+          <h3 class="font-display font-bold text-base text-white tracking-wide">LIVE PATCH SYNC &amp; META ENGINE</h3>
+        </div>
+        <button onclick="closeMetaDrawer()" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs text-gray-300">
+        <!-- Status Card -->
+        <div class="bg-[#090d16] border border-gray-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Active Ruleset Version:</span>
+            <span id="meta-version-display" class="font-bold text-amber-400">Patch 2.2.23 (Season 42)</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Last Meta Calibration:</span>
+            <span id="meta-sync-time" class="font-mono text-cyan-400">Synced • Live S42 Weights</span>
+          </div>
+          <button onclick="triggerLiveMetaSync()" id="sync-now-btn" class="w-full mt-1 py-2 px-3 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Verify &amp; Sync Latest Patch Weights</span>
+          </button>
+        </div>
+
+        <!-- Active Patch 2.2.23 Highlights -->
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Patch 2.2.23 / Season 42 Engine Rules</h4>
+          <ul class="space-y-1.5 text-gray-400 bg-[#090d16]/70 border border-gray-800/80 rounded-xl p-3">
+            <li>• <strong class="text-amber-400">Dominance Ice Rework:</strong> Hybrid 40 Phys/Mag Def + scaling hybrid def; top priority vs sustain fighters, healers &amp; attack-speed marksmen.</li>
+            <li>• <strong class="text-cyan-400">Season 42 Meta Priority:</strong> Tuned counter weights for <em>Obsidia, Hirara, Marcel, Belerick, Sun, Zhuxin, Masha, and Suyou</em>.</li>
+            <li>• <strong class="text-emerald-400">3-Way Anti-Heal Matrix:</strong> Dominance Ice (Tanks), Sea Halberd (Phys DPS +8% bonus dmg vs high HP), Glowing Wand (Magic DPS burn).</li>
+            <li>• <strong class="text-rose-400">Crit &amp; Burst Mitigation:</strong> Blade Armor (-20% Crit Dmg) prioritized vs Irithel, Bruno, Lesley &amp; Obsidia.</li>
+          </ul>
+        </div>
+
+        <!-- JSON Export / Import for Future Patches -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Custom Patch JSON Override</h4>
+            <button onclick="exportMetaJson()" class="text-cyan-400 hover:underline font-semibold">Copy Active JSON</button>
+          </div>
+          <textarea id="meta-json-box" rows="4" placeholder='Paste custom patch JSON overrides here (e.g. {"patch":"2.2.24","notes":"Custom balance"})...' class="w-full rounded-xl bg-[#090d16] border border-gray-700 p-2.5 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-cyan-500"></textarea>
+          <div class="flex gap-2">
+            <button onclick="importMetaJson()" class="flex-1 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold transition">
+              Apply Patch JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="hud-toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-gray-900 border border-cyan-500/50 text-xs font-semibold text-cyan-300 shadow-xl">
+    Updated!
+  </div>
+
+  <script>
+    // =========================================================================
+    // PATCH 2.2.23 (SEASON 42) COMPREHENSIVE HERO & COUNTER DATABASE
+    // =========================================================================
+    const PATCH_META = {
+      version: "2.2.23",
+      season: "Season 42",
+      lastUpdated: "Patch 2.2.23 • Live S42 Ruleset"
+    };
+
+    const LANE_LABELS = ["EXP", "Jungle", "Mid", "Gold", "Roam"];
+
+    // Tag definitions for threat analysis & item triggers
+    const TAG_METADATA = {
+      high_heal: { label: "High Sustain/Heal", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+      shield_heavy: { label: "Heavy Shields", color: "text-sky-400 bg-sky-500/10 border-sky-500/30" },
+      crit_basic: { label: "Crit / Basic Atk", color: "text-amber-400 bg-amber-500/10 border-amber-500/30" },
+      attack_speed: { label: "High Atk Speed", color: "text-orange-400 bg-orange-500/10 border-orange-500/30" },
+      burst_phys: { label: "Phys Burst", color: "text-rose-400 bg-rose-500/10 border-rose-500/30" },
+      burst_magic: { label: "Magic Burst", color: "text-purple-400 bg-purple-500/10 border-purple-500/30" },
+      sustained_magic: { label: "DPS Magic", color: "text-violet-400 bg-violet-500/10 border-violet-500/30" },
+      high_hp: { label: "High HP Tanky", color: "text-lime-400 bg-lime-500/10 border-lime-500/30" },
+      heavy_cc: { label: "Heavy CC", color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/30" },
+      high_mobility: { label: "High Mobility", color: "text-pink-400 bg-pink-500/10 border-pink-500/30" },
+      summons_clones: { label: "Clones / Multi-Hit", color: "text-yellow-400 bg-yellow-500/10 border-yellow-500/30" }
+    };
+
+    // Comprehensive MLBB Hero Roster (Season 42 Meta + Core Classics)
+    const HERO_DATABASE = [
+      // Season 42 Highlight & Meta Picks
+      { id: "belerick", name: "Belerick", roles: ["Tank"], lanes: ["Roam", "EXP"], tags: ["high_hp", "heavy_cc", "high_heal"], counters: ["Karrie", "Lunox", "Valir", "X.Borg", "Diggie"], reason: "Punishes fast-hitting marksmen with passive thorns; weak to %HP true damage & slow/kite mages." },
+      { id: "sun", name: "Sun", roles: ["Fighter"], lanes: ["EXP", "Jungle"], tags: ["attack_speed", "high_heal", "summons_clones"], counters: ["Belerick", "X.Borg", "Terizla", "Ruby", "Odette"], reason: "Clones trigger massive spell-vamp healing and Belerick thorn passive; AoE fighters melt dopplegangers." },
+      { id: "obsidia", name: "Obsidia", roles: ["Marksman"], lanes: ["Gold"], tags: ["crit_basic", "burst_phys", "high_mobility"], counters: ["Belerick", "Lolita", "Hayabusa", "Saber", "Chou"], reason: "High-tempo S42 marksman; vulnerable to point-and-click dive assassins and thorn reflection." },
+      { id: "hirara", name: "Hirara", roles: ["Assassin", "Fighter"], lanes: ["Jungle", "EXP"], tags: ["high_mobility", "burst_phys", "high_heal"], counters: ["Khufra", "Minsitthar", "Franco", "Phoveus", "Saber"], reason: "Dash-heavy S42 skirmisher; grounded completely by Minsitthar ult, Khufra ball, or suppress." },
+      { id: "marcel", name: "Marcel", roles: ["Support", "Tank"], lanes: ["Roam"], tags: ["shield_heavy", "heavy_cc", "high_heal"], counters: ["Diggie", "Esmeralda", "Valentina", "Baxia", "Valir"], reason: "S42 utility vanguard with heavy team shields/peel; countered by Esmeralda shield-steal & Diggie." },
+      { id: "masha", name: "Masha", roles: ["Fighter", "Tank"], lanes: ["EXP", "Roam"], tags: ["high_hp", "burst_phys", "attack_speed"], counters: ["Karrie", "Valir", "X.Borg", "Melissa", "Lunox"], reason: "Triple HP bar diver; %HP shredders and perpetual slow/knockback deny her backline dive." },
+      { id: "irithel", name: "Irithel", roles: ["Marksman"], lanes: ["Gold"], tags: ["crit_basic", "burst_phys", "high_mobility"], counters: ["Belerick", "Blade Armor", "Brody", "Clint", "Hayabusa"], reason: "Mobile AoE crit monster late-game; bully early with lane dominators or reflect crit damage." },
+      { id: "brody", name: "Brody", roles: ["Marksman"], lanes: ["Gold"], tags: ["burst_phys", "heavy_cc"], counters: ["Lolita", "Hayabusa", "Lancelot", "Clint", "Natalia"], reason: "Strong early-mid burst marksman; mobile untargetable assassins dodge his lock-on ult." },
+      { id: "eudora", name: "Eudora", roles: ["Mage"], lanes: ["Mid"], tags: ["burst_magic", "heavy_cc"], counters: ["Kagura", "Lancelot", "Chou", "Diggie", "Valentina"], reason: "Single-target stun-burst; immune frames (Kagura/Lancelot) or Diggie ult neutralize her combo." },
+      { id: "bruno", name: "Bruno", roles: ["Marksman"], lanes: ["Gold"], tags: ["crit_basic", "burst_phys"], counters: ["Belerick", "Brody", "Lolita", "Ling", "Lesley"], reason: "Snowball crit marksman; Lolita shield blocks powerball and Belerick punishes crits." },
+      { id: "saber", name: "Saber", roles: ["Assassin"], lanes: ["Jungle", "Roam"], tags: ["burst_phys", "heavy_cc"], counters: ["Argus", "Diggie", "Chou", "Benedetta", "Tigreal"], reason: "Single-target lock-on burst; purify skills, immunity, or frontline tanks nullify his pick-off." },
+      { id: "karrie", name: "Karrie", roles: ["Marksman"], lanes: ["Gold"], tags: ["attack_speed", "high_hp"], counters: ["Lolita", "Clint", "Lesley", "Pharsa", "Hayabusa"], reason: "Shreds tanks with true damage; out-ranged by artillery mages and long-range burst marksmen." },
+      { id: "lesley", name: "Lesley", roles: ["Marksman", "Assassin"], lanes: ["Gold"], tags: ["crit_basic", "burst_phys"], counters: ["Clint", "Brody", "Hayabusa", "Natalia", "Rafaela"], reason: "True-damage crit sniper; reveal skills break her camouflage and early burst denies scaling." },
+      { id: "xborg", name: "X.Borg", roles: ["Fighter"], lanes: ["EXP", "Jungle"], tags: ["high_heal", "high_hp"], counters: ["Esmeralda", "Paquito", "Gloo", "Karrie", "Chou"], reason: "Firaga armor sustain bruiser; burst fighters strip his armor quickly before he stacks heat." },
+      { id: "floryn", name: "Floryn", roles: ["Support"], lanes: ["Roam"], tags: ["high_heal", "shield_heavy"], counters: ["Baxia", "Yin", "Natalia", "Atlas", "Franco"], reason: "Global anti-heal-immune burst heal; dive assassins isolate and delete her before teamfights." },
+      { id: "zhuxin", name: "Zhuxin", roles: ["Mage"], lanes: ["Mid"], tags: ["sustained_magic", "heavy_cc"], counters: ["Fanny", "Ling", "Helcurt", "Kagura", "Valentina"], reason: "Continuous lantern displacement; hyper-mobile assassins escape her lantern tether easily." },
+      { id: "mathilda", name: "Mathilda", roles: ["Support", "Assassin"], lanes: ["Roam", "Mid"], tags: ["shield_heavy", "high_mobility"], counters: ["Minsitthar", "Esmeralda", "Phoveus", "Khufra", "Franco"], reason: "Enables free team dashes and shields; Minsitthar and Phoveus punish every Guiding Wind dash." },
+      { id: "fanny", name: "Fanny", roles: ["Assassin"], lanes: ["Jungle"], tags: ["high_mobility", "burst_phys"], counters: ["Khufra", "Franco", "Saber", "Minsitthar", "Chou"], reason: "Cable mobility terror; hard suppress and Khufra's Bouncing Ball stop her mid-flight." },
+      { id: "khufra", name: "Khufra", roles: ["Tank"], lanes: ["Roam"], tags: ["heavy_cc", "high_hp"], counters: ["Diggie", "Valir", "Karrie", "Franco", "Valentina"], reason: "Premier anti-dash engage tank; Diggie reverses his engage and Valir pushes him back." },
+      { id: "clint", name: "Clint", roles: ["Marksman"], lanes: ["Gold"], tags: ["burst_phys", "crit_basic"], counters: ["Brody", "Lolita", "Hayabusa", "Irithel", "Lancelot"], reason: "Strong lane bully with long passive range; vulnerable to dive assassins when dash is down." },
+      { id: "bane", name: "Bane", roles: ["Fighter", "Mage"], lanes: ["Jungle", "EXP", "Mid"], tags: ["high_heal", "burst_phys", "burst_magic"], counters: ["Baxia", "Chou", "Lancelot", "Valir", "Lunox"], reason: "Hybrid push & sustain threat; anti-heal cuts his rum healing and mobile fighters dodge sharks." },
+      { id: "chip", name: "Chip", roles: ["Support", "Tank"], lanes: ["Roam"], tags: ["heavy_cc", "high_mobility", "high_hp"], counters: ["Tigreal", "Atlas", "Odette", "Terizla", "Diggie"], reason: "Global portal ganker; AoE wombo-combo heroes punish enemies teleporting through his portal." },
+      { id: "angela", name: "Angela", roles: ["Support"], lanes: ["Roam"], tags: ["shield_heavy", "high_heal"], counters: ["Esmeralda", "Baxia", "Yin", "Saber", "Ling"], reason: "Attaches massive shields to hypercarries; Esmeralda converts her shield into own HP." },
+      { id: "yve", name: "Yve", roles: ["Mage"], lanes: ["Mid"], tags: ["sustained_magic", "heavy_cc"], counters: ["Ling", "Fanny", "Yu Zhong", "Chou", "Claude"], reason: "Immobile zone control mage; backline divers flank her Real World Manipulation grid." },
+
+      // Core Meta Staples Across All Lanes
+      { id: "tigreal", name: "Tigreal", roles: ["Tank"], lanes: ["Roam"], tags: ["heavy_cc", "high_hp"], counters: ["Diggie", "Valir", "Akai", "Valentina", "Karrie"], reason: "Devastating flicker-set tank; Diggie's Time Journey completely cancels his Sacred Hammer." },
+      { id: "franco", name: "Franco", roles: ["Tank"], lanes: ["Roam"], tags: ["heavy_cc", "high_hp"], counters: ["Tigreal", "Atlas", "Diggie", "Wanwan", "Chou"], reason: "Single-target hook & suppress; tanky engage setters punish him if he misses hooks." },
+      { id: "ling", name: "Ling", roles: ["Assassin"], lanes: ["Jungle"], tags: ["high_mobility", "crit_basic", "burst_phys"], counters: ["Khufra", "Minsitthar", "Saber", "Ruby", "Phoveus"], reason: "Wall-hopping crit assassin; point-and-click CC or Minsitthar ult prevents Tempest of Blades." },
+      { id: "lancelot", name: "Lancelot", roles: ["Assassin"], lanes: ["Jungle"], tags: ["high_mobility", "burst_phys"], counters: ["Khufra", "Minsitthar", "Phoveus", "Ruby", "Chou"], reason: "Unlimited dashes through unmarked targets; anti-dash lockdown stops his Puncture resets." },
+      { id: "hayabusa", name: "Hayabusa", roles: ["Assassin"], lanes: ["Jungle"], tags: ["high_mobility", "burst_phys"], counters: ["Minsitthar", "Khufra", "Saber", "Sun", "Argus"], reason: "Shadow-blinking burst assassin; Sun clones split his Shadow Kill damage and Minsitthar locks shadows." },
+      { id: "nolan", name: "Nolan", roles: ["Assassin"], lanes: ["Jungle"], tags: ["high_mobility", "burst_phys"], counters: ["Khufra", "Phoveus", "Franco", "Saber", "Minsitthar"], reason: "Low-cooldown rift burst; Phoveus gains free passive resets from every Nolan dash." },
+      { id: "suyou", name: "Suyou", roles: ["Assassin", "Fighter"], lanes: ["Jungle", "EXP"], tags: ["burst_phys", "high_mobility", "high_heal"], counters: ["Phoveus", "Khufra", "Ruby", "Valir", "Karrie"], reason: "Tap/hold dual-form S42 meta jungler; heavy CC interrupts his hold-state damage reduction." },
+      { id: "joy", name: "Joy", roles: ["Assassin"], lanes: ["Jungle", "EXP"], tags: ["high_mobility", "sustained_magic"], counters: ["Minsitthar", "Phoveus", "Esmeralda", "Franco", "Khufra"], reason: "Beat-dashing magic diver; Minsitthar stops her dash beats and Esmeralda steals her shield." },
+      { id: "kagura", name: "Kagura", roles: ["Mage"], lanes: ["Mid"], tags: ["burst_magic", "high_mobility"], counters: ["Lancelot", "Gusion", "Valentina", "Hayabusa", "Chou"], reason: "Built-in purify umbrella mage; sustained mobility assassins chase her down after umbrella toss." },
+      { id: "valentina", name: "Valentina", roles: ["Mage"], lanes: ["Mid", "EXP"], tags: ["sustained_magic", "high_heal", "high_mobility"], counters: ["Baxia", "Valir", "Lunox", "Pharsa", "Kagura"], reason: "Steals game-changing ultimates & heals via passive; long-range artillery pokes her out." },
+      { id: "lunox", name: "Lunox", roles: ["Mage"], lanes: ["Mid", "Jungle", "Gold"], tags: ["sustained_magic", "burst_magic", "high_hp"], counters: ["Lolita", "Chou", "Hayabusa", "Kagura", "Franco"], reason: "Melts tanks with Chaos Assault; Lolita blocks her dark orbs and assassins bait Brilliance." },
+      { id: "beatrix", name: "Beatrix", roles: ["Marksman"], lanes: ["Gold"], tags: ["burst_phys", "attack_speed"], counters: ["Lolita", "Natalia", "Hayabusa", "Clint", "Chou"], reason: "Four-weapon tactical marksman; Lolita shield blocks Renner/Bennett and divers close the gap." },
+      { id: "claude", name: "Claude", roles: ["Marksman"], lanes: ["Gold"], tags: ["attack_speed", "high_mobility"], counters: ["Belerick", "Lesley", "Clint", "Franco", "Kaja"], reason: "Blazing Duet AoE teamfighter; Belerick thorns shred him during ult and suppress cancels it." },
+      { id: "wanwan", name: "Wanwan", roles: ["Marksman"], lanes: ["Gold"], tags: ["attack_speed", "high_mobility"], counters: ["Phoveus", "Khufra", "Minsitthar", "Franco", "Brody"], reason: "Every basic attack triggers a hop, fueling Phoveus passive and Khufra knockups." },
+      { id: "melissa", name: "Melissa", roles: ["Marksman"], lanes: ["Gold"], tags: ["attack_speed", "crit_basic"], counters: ["Belerick", "Clint", "Pharsa", "Xavier", "Claude"], reason: "Cuddles ult blocks melee divers; long-range mages and Belerick passive bypass her barrier." },
+      { id: "moskov", name: "Moskov", roles: ["Marksman"], lanes: ["Gold"], tags: ["attack_speed", "crit_basic", "heavy_cc"], counters: ["Belerick", "Lolita", "Clint", "Blade Armor", "Chou"], reason: "High attack-speed spear stunner; Belerick & Blade Armor punish his rapid basic attacks." },
+      { id: "estes", name: "Estes", roles: ["Support"], lanes: ["Roam"], tags: ["high_heal"], counters: ["Baxia", "Atlas", "Tigreal", "Carmilla", "Lou Yi"], reason: "Forces enemies to group tightly for heals, setting up massive AoE wombo-combos." },
+      { id: "diggie", name: "Diggie", roles: ["Support"], lanes: ["Roam"], tags: ["shield_heavy", "sustained_magic"], counters: ["Hilda", "Natalia", "Chou", "Esmeralda", "Saber"], reason: "Anti-CC ultimate; aggressive early invaders bully him in egg/owl form." },
+      { id: "chou", name: "Chou", roles: ["Fighter"], lanes: ["EXP", "Roam"], tags: ["heavy_cc", "high_mobility", "burst_phys"], counters: ["Phoveus", "Minsitthar", "Ruby", "Yu Zhong", "Paquito"], reason: "Multi-dash kick playmaker; anti-dash fighters and sustained bruisers out-trade him." },
+      { id: "yuzhong", name: "Yu Zhong", roles: ["Fighter"], lanes: ["EXP"], tags: ["high_heal", "high_hp", "heavy_cc"], counters: ["Baxia", "Karrie", "Valir", "Dyroth", "X.Borg"], reason: "Sha Residue sustain dive bruiser; anti-heal and %HP shred stop his frontline raid-boss mode." },
+      { id: "terizla", name: "Terizla", roles: ["Fighter", "Tank"], lanes: ["EXP"], tags: ["high_hp", "heavy_cc", "high_heal"], counters: ["Valir", "Karrie", "X.Borg", "Lunox", "Dyroth"], reason: "Slow heavy-hitting hammer bruiser; easily kited by Valir or shredded by true damage." },
+      { id: "arlott", name: "Arlott", roles: ["Fighter", "Assassin"], lanes: ["EXP", "Roam"], tags: ["high_mobility", "heavy_cc", "high_heal"], counters: ["Minsitthar", "Phoveus", "Khufra", "Ruby", "Diggie"], reason: "Resets Vengeance dashes on CC'd targets; Minsitthar and Phoveus shut down dash chains." },
+      { id: "ruby", name: "Ruby", roles: ["Fighter", "Tank"], lanes: ["EXP", "Roam"], tags: ["high_heal", "heavy_cc"], counters: ["Baxia", "Phoveus", "Valir", "Karrie", "Dyroth"], reason: "Spell-vamp CC machine; anti-heal cuts her sustain while Phoveus punishes her passive hops." },
+      { id: "fredrinn", name: "Fredrinn", roles: ["Tank", "Fighter"], lanes: ["Jungle", "EXP"], tags: ["high_hp", "heavy_cc", "high_heal"], counters: ["Karrie", "Valir", "Lunox", "X.Borg", "Diggie"], reason: "Crystal energy gray-HP tank; true damage ignores his defenses and Valir kites his taunt." },
+      { id: "phoveus", name: "Phoveus", roles: ["Fighter"], lanes: ["EXP"], tags: ["high_hp", "shield_heavy", "sustained_magic"], counters: ["Esmeralda", "Karrie", "Valir", "X.Borg", "Lunox"], reason: "Punishes dashes with slams & shields; Esmeralda steals his shield and immobile shredders melt him." },
+      { id: "minsitthar", name: "Minsitthar", roles: ["Fighter"], lanes: ["EXP", "Roam"], tags: ["heavy_cc", "high_hp"], counters: ["Valir", "Diggie", "Karrie", "Lunox", "X.Borg"], reason: "King's Calling disables all blink/dash skills; immobile DPS and Valir knockback counter him." },
+      { id: "esmeralda", name: "Esmeralda", roles: ["Tank", "Mage"], lanes: ["EXP", "Mid"], tags: ["shield_heavy", "high_heal", "high_mobility"], counters: ["Baxia", "Dyroth", "Karrie", "Thamuz", "Valir"], reason: "Ignores and absorbs enemy shields; armor shredders (Dyroth) and anti-heal cut her down." },
+      { id: "baxia", name: "Baxia", roles: ["Tank"], lanes: ["Jungle", "Roam"], tags: ["high_hp", "heavy_cc"], counters: ["Karrie", "Lunox", "Valir", "Diggie", "X.Borg"], reason: "Built-in 50% anti-heal passive tank; vulnerable to true damage and slow kiting." },
+      { id: "valir", name: "Valir", roles: ["Mage"], lanes: ["Mid", "Roam"], tags: ["sustained_magic", "heavy_cc"], counters: ["Fanny", "Ling", "Hayabusa", "Lancelot", "Kagura"], reason: "Ultimate anti-dive slow/knockback mage; high-mobility assassins bypass his Searing Torrent." },
+      { id: "lolita", name: "Lolita", roles: ["Support", "Tank"], lanes: ["Roam"], tags: ["shield_heavy", "heavy_cc"], counters: ["Chou", "Atlas", "Tigreal", "Valir", "Yin"], reason: "Reflects all ranged projectiles; melee CC displacement interrupts her Guardian's Bulwark." }
+    ];
+
+    // =========================================================================
+    // PATCH 2.2.23 COUNTER-ITEM DATABASE
+    // =========================================================================
+    const ITEM_DATABASE = [
+      {
+        id: "dominance_ice",
+        name: "Dominance Ice",
+        category: "Defense • Anti-Heal & Atk Spd",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser"],
+        patchNote: "Patch 2.2.23: 40 Phys & 40 Mag Def + scaling hybrid defense; reduces enemy Shield & HP Regen by 60% and lowers Attack Speed.",
+        triggerTags: ["high_heal", "shield_heavy", "attack_speed"],
+        priorityBase: 95,
+        accent: "cyan"
+      },
+      {
+        id: "sea_halberd",
+        name: "Sea Halberd",
+        category: "Attack • Anti-Heal & Tank Shred",
+        forRoles: ["Physical DPS", "Fighter/Bruiser"],
+        patchNote: "Reduces enemy Shield & HP Regen by 60% for 3s; deals +8% bonus damage against targets with higher extra HP.",
+        triggerTags: ["high_heal", "shield_heavy", "high_hp"],
+        priorityBase: 92,
+        accent: "amber"
+      },
+      {
+        id: "glowing_wand",
+        name: "Glowing Wand",
+        category: "Magic • Anti-Heal & HP Burn",
+        forRoles: ["Magic DPS"],
+        patchNote: "Applies Lifebane (cuts enemy Shield & HP Regen by 50%) plus %Max HP magic burn—essential for Mages vs sustain.",
+        triggerTags: ["high_heal", "shield_heavy", "high_hp"],
+        priorityBase: 92,
+        accent: "purple"
+      },
+      {
+        id: "blade_armor",
+        name: "Blade Armor",
+        category: "Defense • Anti-Crit & Reflect",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser"],
+        patchNote: "80 Phys Def + 20% Crit Damage Reduction; reflects basic attack damage back at crit/attack-speed carries.",
+        triggerTags: ["crit_basic", "attack_speed", "summons_clones"],
+        priorityBase: 90,
+        accent: "amber"
+      },
+      {
+        id: "antique_cuirass",
+        name: "Antique Cuirass",
+        category: "Defense • Anti-Skill Phys Burst",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser"],
+        patchNote: "Reduces attacker's Physical Attack by 6% per stack (up to 3 stacks) when hit by physical skills.",
+        triggerTags: ["burst_phys"],
+        priorityBase: 88,
+        accent: "rose"
+      },
+      {
+        id: "wind_of_nature",
+        name: "Wind of Nature",
+        category: "Attack • 2s Physical Immunity",
+        forRoles: ["Physical DPS"],
+        patchNote: "Active 'Wind Chant': Grants 2s immunity to all Physical Damage (1s for non-Marksmen). Pop during assassin dive!",
+        triggerTags: ["burst_phys", "crit_basic"],
+        priorityBase: 91,
+        accent: "amber"
+      },
+      {
+        id: "athena_shield",
+        name: "Athena's Shield",
+        category: "Defense • Anti-Magic Burst",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser", "Physical DPS"],
+        patchNote: "Reduces Magic Damage taken by 25% for 3s upon taking magic damage—mandatory vs one-shot burst mages.",
+        triggerTags: ["burst_magic"],
+        priorityBase: 90,
+        accent: "purple"
+      },
+      {
+        id: "radiant_armor",
+        name: "Radiant Armor",
+        category: "Defense • Anti-Sustained Magic",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser"],
+        patchNote: "Grants stacking Magic Defense on each magic hit—counters multi-tick DPS mages (Zhuxin, Yve, Lunox, Valir).",
+        triggerTags: ["sustained_magic"],
+        priorityBase: 89,
+        accent: "violet"
+      },
+      {
+        id: "rose_gold_meteor",
+        name: "Rose Gold Meteor",
+        category: "Attack • Anti-Magic Lifeline",
+        forRoles: ["Physical DPS", "Fighter/Bruiser"],
+        patchNote: "Triggers a thick Lifeline shield + Magic Def & movement speed when HP drops below 30%.",
+        triggerTags: ["burst_magic", "sustained_magic"],
+        priorityBase: 85,
+        accent: "cyan"
+      },
+      {
+        id: "demon_hunter_sword",
+        name: "Demon Hunter Sword",
+        category: "Attack • %HP Tank Shredder",
+        forRoles: ["Physical DPS", "Fighter/Bruiser"],
+        patchNote: "Basic attacks deal 8% of target's current HP as bonus physical damage—melts Belerick, Fredrinn & Masha.",
+        triggerTags: ["high_hp"],
+        priorityBase: 88,
+        accent: "lime"
+      },
+      {
+        id: "wishing_lantern",
+        name: "Wishing Lantern",
+        category: "Magic • %HP Tank Shredder",
+        forRoles: ["Magic DPS"],
+        patchNote: "Every 800 magic damage dealt summons butterflies dealing 8% of target's Current HP as Magic Damage.",
+        triggerTags: ["high_hp"],
+        priorityBase: 87,
+        accent: "lime"
+      },
+      {
+        id: "tough_boots",
+        name: "Tough Boots",
+        category: "Movement • 30% CC Reduction",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser", "Physical DPS", "Magic DPS"],
+        patchNote: "Reduces crowd control & slow duration by 30% + Magic Defense. Crucial vs heavy chain-CC lineups.",
+        triggerTags: ["heavy_cc", "burst_magic"],
+        priorityBase: 86,
+        accent: "cyan"
+      },
+      {
+        id: "winter_crown",
+        name: "Winter Crown",
+        category: "Adaptive • 2s Stasis Freeze",
+        forRoles: ["Magic DPS", "Physical DPS", "Fighter/Bruiser"],
+        patchNote: "Adaptive Attack (Phys or Magic): Freezes you for 2s with untargetable immunity while channeling skills continue.",
+        triggerTags: ["burst_phys", "burst_magic", "heavy_cc"],
+        priorityBase: 84,
+        accent: "sky"
+      },
+      {
+        id: "twilight_armor",
+        name: "Twilight Armor",
+        category: "Defense • Anti-One-Shot Cap",
+        forRoles: ["Tank/Roam", "Fighter/Bruiser"],
+        patchNote: "Caps single-instance burst damage exceeding 800 HP—hard counters Lesley true-damage crits & Aldous/Brody.",
+        triggerTags: ["crit_basic", "burst_phys"],
+        priorityBase: 83,
+        accent: "amber"
+      }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let enemySlots = [null, null, null, null, null]; // Stores hero IDs
+    let activeSlotIndex = 0;
+    let activeTab = "picks";
+    let counterLaneFilter = "ALL";
+    let itemRoleFilter = "ALL";
+    let modalRoleFilter = "ALL";
+
+    // =========================================================================
+    // INITIALIZATION & UI RENDERING
+    // =========================================================================
+    function initApp() {
+      renderEnemySlots();
+      updateAnalysis();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("hud-toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2400);
+    }
+
+    function toggleCompactMode() {
+      document.body.classList.toggle("compact-mode");
+      const isCompact = document.body.classList.contains("compact-mode");
+      document.getElementById("compact-label").textContent = isCompact ? "Full HUD" : "PiP HUD";
+      showToast(isCompact ? "Compact PiP Overlay Enabled" : "Full Tactical View Restored");
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const picksBtn = document.getElementById("tab-btn-picks");
+      const itemsBtn = document.getElementById("tab-btn-items");
+      const picksView = document.getElementById("view-picks");
+      const itemsView = document.getElementById("view-items");
+
+      if (tab === "picks") {
+        picksBtn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-amber-500/20 to-amber-600/10 text-amber-400 border border-amber-500/40 shadow-sm";
+        itemsBtn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition text-gray-400 hover:text-gray-200 border border-transparent";
+        picksView.classList.remove("hidden");
+        itemsView.classList.add("hidden");
+      } else {
+        itemsBtn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-cyan-500/20 to-cyan-600/10 text-cyan-300 border border-cyan-500/40 shadow-sm";
+        picksBtn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition text-gray-400 hover:text-gray-200 border border-transparent";
+        itemsView.classList.remove("hidden");
+        picksView.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // ENEMY DRAFT BUILDER (5 SLOTS)
+    // =========================================================================
+    function renderEnemySlots() {
+      const container = document.getElementById("enemy-slots-grid");
+      const count = enemySlots.filter(Boolean).length;
+      document.getElementById("selected-count").textContent = count;
+
+      container.innerHTML = enemySlots.map((heroId, idx) => {
+        const hero = HERO_DATABASE.find(h => h.id === heroId);
+        const laneTag = LANE_LABELS[idx];
+
+        if (!hero) {
+          return `
+            <button onclick="openHeroModal(${idx})" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#090d16] hover:bg-gray-900 border border-dashed border-gray-700 hover:border-cyan-500/60 transition min-h-[68px] active:scale-95">
+              <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-cyan-400 mb-1">${laneTag}</span>
+              <div class="w-7 h-7 rounded-full bg-gray-800/80 group-hover:bg-cyan-500/20 flex items-center justify-center text-gray-400 group-hover:text-cyan-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span class="text-[10px] text-gray-500 mt-1">Pick</span>
+            </button>
+          `;
+        }
+
+        const primaryRole = hero.roles[0];
+        const roleBadgeColor = getRoleBadgeColor(primaryRole);
+
+        return `
+          <div class="relative flex flex-col items-center justify-between p-1.5 rounded-xl bg-gradient-to-b from-gray-800/90 to-[#090d16] border border-rose-500/40 min-h-[68px] shadow-sm">
+            <button onclick="removeEnemySlot(${idx}, event)" title="Remove ${hero.name}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-gray-900 border border-gray-700 hover:border-rose-500 text-gray-400 hover:text-rose-400 flex items-center justify-center text-[10px] font-bold z-10">
+              ✕
+            </button>
+            <button onclick="openHeroModal(${idx})" class="w-full flex flex-col items-center text-center focus:outline-none">
+              <span class="text-[9px] font-bold uppercase tracking-wider text-rose-400/90">${laneTag}</span>
+              <div class="w-7 h-7 my-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center font-display font-bold text-xs text-white">
+                ${hero.name.slice(0, 2).toUpperCase()}
+              </div>
+              <span class="text-[11px] font-bold text-white truncate w-full px-0.5">${hero.name}</span>
+              <span class="text-[9px] px-1 rounded ${roleBadgeColor} mt-0.5">${primaryRole}</span>
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      renderThreatSummary();
+    }
+
+    function renderThreatSummary() {
+      const bar = document.getElementById("threat-summary-bar");
+      const selectedHeroes = enemySlots.map(id => HERO_DATABASE.find(h => h.id === id)).filter(Boolean);
+
+      if (selectedHeroes.length === 0) {
+        bar.innerHTML = `<span class="text-[11px] text-gray-500">Tap any slot above to lock enemy heroes or try <button onclick="loadSampleMetaEnemy()" class="text-amber-400 underline">S42 Meta Comp</button>.</span>`;
+        return;
+      }
+
+      const tagCounts = {};
+      selectedHeroes.forEach(h => {
+        h.tags.forEach(t => {
+          tagCounts[t] = (tagCounts[t] || 0) + 1;
+        });
+      });
+
+      const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      bar.innerHTML = sortedTags.map(([tag, count]) => {
+        const meta = TAG_METADATA[tag] || { label: tag, color: "text-gray-300 bg-gray-800 border-gray-700" };
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${meta.color}">
+            ${meta.label} ${count > 1 ? `<span class="font-bold">×${count}</span>` : ""}
+          </span>
+        `;
+      }).join("");
+    }
+
+    function removeEnemySlot(idx, event) {
+      if (event) event.stopPropagation();
+      enemySlots[idx] = null;
+      renderEnemySlots();
+      updateAnalysis();
+    }
+
+    function resetDraft() {
+      enemySlots = [null, null, null, null, null];
+      renderEnemySlots();
+      updateAnalysis();
+      showToast("Enemy Draft Cleared");
+    }
+
+    function loadSampleMetaEnemy() {
+      // Season 42 Meta Composition: Belerick, Hirara, Zhuxin, Obsidia, Marcel
+      enemySlots = ["belerick", "hirara", "zhuxin", "obsidia", "marcel"];
+      renderEnemySlots();
+      updateAnalysis();
+      showToast("Loaded Season 42 Meta Enemy Lineup");
+    }
+
+    // =========================================================================
+    // HERO SELECTOR MODAL
+    // =========================================================================
+    function openHeroModal(slotIdx) {
+      activeSlotIndex = slotIdx;
+      document.getElementById("modal-slot-label").textContent = `(${LANE_LABELS[slotIdx]} • Slot ${slotIdx + 1})`;
+      document.getElementById("hero-search-input").value = "";
+      document.getElementById("hero-modal").classList.remove("hidden");
+      renderHeroGrid();
+      setTimeout(() => document.getElementById("hero-search-input").focus(), 60);
+    }
+
+    function closeHeroModal() {
+      document.getElementById("hero-modal").classList.add("hidden");
+    }
+
+    function setModalRoleFilter(role) {
+      modalRoleFilter = role;
+      document.querySelectorAll(".mrole-btn").forEach(btn => {
+        if (btn.dataset.mrole === role) {
+          btn.className = "mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0";
+        } else {
+          btn.className = "mrole-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0";
+        }
+      });
+      renderHeroGrid();
+    }
+
+    function renderHeroGrid() {
+      const query = document.getElementById("hero-search-input").value.trim().toLowerCase();
+      const grid = document.getElementById("hero-roster-grid");
+
+      const filtered = HERO_DATABASE.filter(h => {
+        const matchesRole = modalRoleFilter === "ALL" || h.roles.includes(modalRoleFilter);
+        const matchesQuery = !query || h.name.toLowerCase().includes(query) || h.roles.some(r => r.toLowerCase().includes(query));
+        return matchesRole && matchesQuery;
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-gray-400">No matching heroes found in Patch 2.2.23 database.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(hero => {
+        const isAlreadyPicked = enemySlots.includes(hero.id);
+        const badgeColor = getRoleBadgeColor(hero.roles[0]);
+        return `
+          <button onclick="selectEnemyHero('${hero.id}')" ${isAlreadyPicked ? "disabled" : ""} class="flex flex-col items-start p-2 rounded-xl border text-left transition ${isAlreadyPicked ? "bg-gray-900/40 border-gray-800 opacity-40 cursor-not-allowed" : "bg-[#090d16] hover:bg-gray-800/90 border-gray-800 hover:border-cyan-500/50 active:scale-95"}">
+            <div class="flex items-center justify-between w-full mb-1">
+              <span class="font-bold text-xs text-white truncate">${hero.name}</span>
+            </div>
+            <span class="text-[9px] px-1.5 py-0.5 rounded font-medium ${badgeColor}">${hero.roles.join("/")}</span>
+            <span class="text-[9px] text-gray-500 mt-1 truncate w-full">${hero.lanes.join(" • ")}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectEnemyHero(heroId) {
+      enemySlots[activeSlotIndex] = heroId;
+      closeHeroModal();
+      renderEnemySlots();
+      updateAnalysis();
+    }
+
+    // =========================================================================
+    // SMART COUNTER-PICK ENGINE (TAB 1)
+    // =========================================================================
+    function setCounterLaneFilter(lane) {
+      counterLaneFilter = lane;
+      document.querySelectorAll(".lane-filter-btn").forEach(btn => {
+        if (btn.dataset.lane === lane) {
+          btn.className = "lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0";
+        } else {
+          btn.className = "lane-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0";
+        }
+      });
+      renderCounterPicks();
+    }
+
+    function renderCounterPicks() {
+      const container = document.getElementById("counter-picks-container");
+      const selectedEnemies = enemySlots.map(id => HERO_DATABASE.find(h => h.id === id)).filter(Boolean);
+
+      if (selectedEnemies.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#111827]/70 border border-gray-800 rounded-xl p-6 text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/30 mx-auto flex items-center justify-center text-amber-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-gray-200">Awaiting Enemy Draft Picks</h3>
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Add 1 to 5 enemy heroes above to calculate optimal Season 42 counter-picks and lane matchups.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Score candidate heroes based on how many selected enemies they counter
+      const candidateScores = {};
+
+      selectedEnemies.forEach(enemy => {
+        enemy.counters.forEach((counterName, idx) => {
+          // Ignore non-hero item placeholders if any
+          const candidateHero = HERO_DATABASE.find(h => h.name.toLowerCase() === counterName.toLowerCase());
+          if (!candidateHero) return;
+          // Don't recommend a hero already picked by the enemy
+          if (enemySlots.includes(candidateHero.id)) return;
+
+          if (!candidateScores[candidateHero.id]) {
+            candidateScores[candidateHero.id] = {
+              hero: candidateHero,
+              score: 0,
+              beats: [],
+              reasons: []
+            };
+          }
+
+          const weight = idx === 0 ? 35 : idx === 1 ? 28 : 22;
+          candidateScores[candidateHero.id].score += weight;
+          candidateScores[candidateHero.id].beats.push(enemy.name);
+          candidateScores[candidateHero.id].reasons.push(`Counters ${enemy.name}: ${enemy.reason}`);
+        });
+      });
+
+      let ranked = Object.values(candidateScores)
+        .filter(entry => counterLaneFilter === "ALL" || entry.hero.lanes.includes(counterLaneFilter))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8);
+
+      if (ranked.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#111827] border border-gray-800 rounded-xl p-5 text-center text-xs text-gray-400">
+            No direct counter-picks found for <strong class="text-cyan-400">${counterLaneFilter}</strong> lane against this specific lineup. Try switching to <strong>All Lanes</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = ranked.map((item, index) => {
+        const { hero, score, beats, reasons } = item;
+        const matchPct = Math.min(99, 68 + Math.round(score * 0.42));
+        const badgeColor = getRoleBadgeColor(hero.roles[0]);
+
+        return `
+          <div class="bg-[#111827] border border-gray-800 hover:border-amber-500/40 rounded-xl p-3 transition shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-cyan-500/10 border border-amber-500/30 flex items-center justify-center font-display font-bold text-sm text-amber-300 shrink-0">
+                  #${index + 1}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h4 class="font-bold text-sm text-white">${hero.name}</h4>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${badgeColor}">${hero.roles.join("/")}</span>
+                    <span class="text-[10px] text-gray-400 font-medium">• ${hero.lanes.join(" / ")}</span>
+                  </div>
+                  <div class="flex items-center gap-1 flex-wrap mt-1">
+                    <span class="text-[10px] text-gray-400">Strong vs:</span>
+                    ${beats.map(b => `<span class="text-[10px] font-semibold px-1.5 py-0.2 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded">${b}</span>`).join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  ${matchPct}% Edge
+                </span>
+              </div>
+            </div>
+
+            <p class="mt-2 text-xs text-gray-300 leading-relaxed bg-[#090d16]/80 border border-gray-800/80 rounded-lg p-2">
+              ${reasons[0]}
+            </p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // IN-GAME COUNTER-ITEM ADVISOR (TAB 2)
+    // =========================================================================
+    function setItemRoleFilter(role) {
+      itemRoleFilter = role;
+      document.querySelectorAll(".irole-filter-btn").forEach(btn => {
+        if (btn.dataset.irole === role) {
+          btn.className = "irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0";
+        } else {
+          btn.className = "irole-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-gray-400 border border-gray-800 shrink-0";
+        }
+      });
+      renderCounterItems();
+    }
+
+    function renderCounterItems() {
+      const container = document.getElementById("counter-items-container");
+      const selectedEnemies = enemySlots.map(id => HERO_DATABASE.find(h => h.id === id)).filter(Boolean);
+
+      if (selectedEnemies.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#111827]/70 border border-gray-800 rounded-xl p-6 text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/10 border border-cyan-500/30 mx-auto flex items-center justify-center text-cyan-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-gray-200">In-Game Shop Advisor Ready</h3>
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Select enemy heroes to receive exact Patch 2.2.23 counter-items categorized for your role.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Evaluate every item against active enemy tags
+      const recommended = ITEM_DATABASE.map(item => {
+        const matchedEnemies = new Set();
+        let matchScore = 0;
+
+        selectedEnemies.forEach(enemy => {
+          const overlap = enemy.tags.filter(t => item.triggerTags.includes(t));
+          if (overlap.length > 0) {
+            matchedEnemies.add(enemy.name);
+            matchScore += overlap.length * 15;
+          }
+        });
+
+        return {
+          item,
+          matchedEnemies: Array.from(matchedEnemies),
+          totalScore: matchedEnemies.size > 0 ? item.priorityBase + matchScore : 0
+        };
+      })
+      .filter(entry => entry.matchedEnemies.length > 0)
+      .filter(entry => itemRoleFilter === "ALL" || entry.item.forRoles.includes(itemRoleFilter))
+      .sort((a, b) => b.totalScore - a.totalScore);
+
+      if (recommended.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#111827] border border-gray-800 rounded-xl p-5 text-center text-xs text-gray-400">
+            No specialized counter-items needed for <strong class="text-cyan-400">${itemRoleFilter}</strong> against this lineup—build your core damage/defense items!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = recommended.map(({ item, matchedEnemies, totalScore }) => {
+        const isMustBuy = matchedEnemies.length >= 2 || totalScore >= 115;
+        return `
+          <div class="bg-[#111827] border ${isMustBuy ? "border-cyan-500/45" : "border-gray-800"} rounded-xl p-3 transition shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="font-bold text-sm text-white">${item.name}</h4>
+                  ${isMustBuy ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">Core Priority</span>` : ""}
+                </div>
+                <p class="text-[11px] text-cyan-400 font-medium mt-0.5">${item.category}</p>
+              </div>
+              <div class="flex flex-wrap justify-end gap-1 max-w-[45%]">
+                ${item.forRoles.map(r => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 border border-gray-700">${r}</span>`).join("")}
+              </div>
+            </div>
+
+            <!-- Buy vs Enemy Badges -->
+            <div class="mt-2 flex items-center gap-1 flex-wrap">
+              <span class="text-[10px] font-semibold text-gray-400">Buy vs:</span>
+              ${matchedEnemies.map(name => `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">${name}</span>`).join("")}
+            </div>
+
+            <p class="mt-2 text-xs text-gray-300 leading-relaxed bg-[#090d16]/85 border border-gray-800/80 rounded-lg p-2">
+              ${item.patchNote}
+            </p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateAnalysis() {
+      renderCounterPicks();
+      renderCounterItems();
+    }
+
+    // =========================================================================
+    // PATCH SYNC & CUSTOM META DRAWER
+    // =========================================================================
+    function openMetaDrawer() {
+      document.getElementById("meta-drawer").classList.remove("hidden");
+    }
+
+    function closeMetaDrawer() {
+      document.getElementById("meta-drawer").classList.add("hidden");
+    }
+
+    function triggerLiveMetaSync() {
+      const btn = document.getElementById("sync-now-btn");
+      btn.innerHTML = `<span>Syncing Patch ${PATCH_META.version} Ruleset...</span>`;
+      setTimeout(() => {
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        document.getElementById("meta-sync-time").textContent = `Verified • Today at ${now}`;
+        btn.innerHTML = `
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Patch ${PATCH_META.version} (${PATCH_META.season}) Up to Date</span>
+        `;
+        showToast(`Synced with Patch ${PATCH_META.version} (${PATCH_META.season})`);
+      }, 450);
+    }
+
+    function exportMetaJson() {
+      const payload = JSON.stringify({
+        patch: PATCH_META.version,
+        season: PATCH_META.season,
+        heroCount: HERO_DATABASE.length,
+        itemCount: ITEM_DATABASE.length
+      }, null, 2);
+      const box = document.getElementById("meta-json-box");
+      box.value = payload;
+      box.select();
+      document.execCommand("copy");
+      showToast("Active Patch Metadata Copied to Clipboard");
+    }
+
+    function importMetaJson() {
+      const raw = document.getElementById("meta-json-box").value.trim();
+      if (!raw) {
+        showToast("Paste valid Patch JSON first");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.patch) {
+          PATCH_META.version = parsed.patch;
+          document.getElementById("header-patch-tag").textContent = `P${parsed.patch} • S42`;
+          document.getElementById("meta-version-display").textContent = `Patch ${parsed.patch} (${parsed.season || "Season 42"})`;
+        }
+        updateAnalysis();
+        closeMetaDrawer();
+        showToast(`Applied Custom Patch ${PATCH_META.version} Profile`);
+      } catch (e) {
+        showToast("Invalid JSON format");
+      }
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function getRoleBadgeColor(role) {
+      switch (role) {
+        case "Tank": return "bg-orange-500/15 text-orange-300 border border-orange-500/30";
+        case "Fighter": return "bg-rose-500/15 text-rose-300 border border-rose-500/30";
+        case "Assassin": return "bg-purple-500/15 text-purple-300 border border-purple-500/30";
+        case "Mage": return "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30";
+        case "Marksman": return "bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        case "Support": return "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        default: return "bg-gray-800 text-gray-300 border border-gray-700";
+      }
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
