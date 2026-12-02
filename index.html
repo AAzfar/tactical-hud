@@ -98,7 +98,7 @@
             <div class="flex items-center gap-1.5">
               <h1 class="font-display font-bold text-sm sm:text-base tracking-wide text-white truncate">MLBB TACTICAL HUD</h1>
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span id="header-patch-tag">P2.2.23 • S42</span>
               </span>
             </div>
@@ -108,9 +108,10 @@
 
         <!-- Quick HUD Controls -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="openMetaDrawer()" title="Patch Sync & Meta Notes" class="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-cyan-400 transition active:scale-95">
+          <button onclick="openMetaDrawer()" title="Patch data &amp; how suggestions work" class="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-cyan-400 transition active:scale-95">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v5m0-8h.01" />
             </svg>
           </button>
           <button id="compact-toggle-btn" onclick="toggleCompactMode()" title="Toggle PiP Compact Overlay" class="px-2.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-xs font-semibold text-gray-200 flex items-center gap-1.5 transition active:scale-95">
@@ -150,6 +151,26 @@
         <!-- Active Enemy Threat Tags Summary -->
         <div id="threat-summary-bar" class="mt-2.5 pt-2 border-t border-gray-800/80 flex flex-wrap items-center gap-1.5 min-h-[26px]">
           <span class="text-[11px] text-gray-500">Tap any slot above to lock enemy heroes...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Your Team & Bans: excluded from suggestions, and open lanes get a boost -->
+    <section class="px-3 pb-2">
+      <div class="bg-[#111827]/95 border border-gray-800 rounded-xl p-3 compact-tight shadow-lg space-y-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Your Team (<span id="ally-count">0</span>/5)</h2>
+        </div>
+        <div id="ally-slots-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+        <div class="flex items-center gap-2 pt-2 border-t border-gray-800/80">
+          <span class="w-2 h-2 rounded-full bg-gray-500"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Bans (<span id="ban-count">0</span>/10)</h2>
+        </div>
+        <div id="ban-slots-grid" class="space-y-1">
+          <!-- Populated dynamically via JS -->
         </div>
       </div>
     </section>
@@ -216,7 +237,7 @@
       <!-- Modal Header -->
       <div class="p-3.5 border-b border-gray-800 flex items-center justify-between gap-2">
         <div>
-          <h3 class="font-display font-bold text-base text-white tracking-wide">SELECT ENEMY HERO <span id="modal-slot-label" class="text-amber-400 text-xs ml-1">(Slot 1)</span></h3>
+          <h3 class="font-display font-bold text-base text-white tracking-wide"><span id="modal-title">SELECT ENEMY HERO</span> <span id="modal-slot-label" class="text-amber-400 text-xs ml-1">(Slot 1)</span></h3>
           <p class="text-[11px] text-gray-400">Patch 2.2.23 Season 42 Roster</p>
         </div>
         <button onclick="closeHeroModal()" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300">
@@ -258,8 +279,8 @@
     <div class="bg-[#111827] border-t sm:border border-gray-700 w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-3.5 border-b border-gray-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 live-dot"></span>
-          <h3 class="font-display font-bold text-base text-white tracking-wide">LIVE PATCH SYNC &amp; META ENGINE</h3>
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+          <h3 class="font-display font-bold text-base text-white tracking-wide">PATCH DATA &amp; HOW IT WORKS</h3>
         </div>
         <button onclick="closeMetaDrawer()" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -276,38 +297,50 @@
             <span id="meta-version-display" class="font-bold text-amber-400">Patch 2.2.23 (Season 42)</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-gray-400">Last Meta Calibration:</span>
-            <span id="meta-sync-time" class="font-mono text-cyan-400">Synced • Live S42 Weights</span>
+            <span class="text-gray-400">Roster in this page:</span>
+            <span id="meta-counts" class="font-mono text-cyan-400">—</span>
           </div>
-          <button onclick="triggerLiveMetaSync()" id="sync-now-btn" class="w-full mt-1 py-2 px-3 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Verify &amp; Sync Latest Patch Weights</span>
-          </button>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Data source:</span>
+            <span id="meta-source" class="text-gray-300">Hand-curated, built into the page</span>
+          </div>
+          <p class="text-[11px] text-gray-500 leading-relaxed">
+            Nothing is downloaded from the game or synced live. Counters, threat tags and item notes are a
+            hand-written ruleset and can lag behind balance patches. Apply corrections below.
+          </p>
         </div>
 
-        <!-- Active Patch 2.2.23 Highlights -->
+        <!-- How suggestions are scored -->
         <div class="space-y-1.5">
-          <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Patch 2.2.23 / Season 42 Engine Rules</h4>
+          <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">How suggestions are scored</h4>
           <ul class="space-y-1.5 text-gray-400 bg-[#090d16]/70 border border-gray-800/80 rounded-xl p-3">
-            <li>• <strong class="text-amber-400">Dominance Ice Rework:</strong> Hybrid 40 Phys/Mag Def + scaling hybrid def; top priority vs sustain fighters, healers &amp; attack-speed marksmen.</li>
-            <li>• <strong class="text-cyan-400">Season 42 Meta Priority:</strong> Tuned counter weights for <em>Obsidia, Hirara, Marcel, Belerick, Sun, Zhuxin, Masha, and Suyou</em>.</li>
-            <li>• <strong class="text-emerald-400">3-Way Anti-Heal Matrix:</strong> Dominance Ice (Tanks), Sea Halberd (Phys DPS +8% bonus dmg vs high HP), Glowing Wand (Magic DPS burn).</li>
-            <li>• <strong class="text-rose-400">Crit &amp; Burst Mitigation:</strong> Blade Armor (-20% Crit Dmg) prioritized vs Irithel, Bruno, Lesley &amp; Obsidia.</li>
+            <li>• <strong class="text-amber-400">Counter picks:</strong> every enemy hero lists up to 5 counters. A counter listed first earns 35 points, second 28, the rest 22; points add up across enemies.</li>
+            <li>• <strong class="text-emerald-400">“Counters 2/3”</strong> means 2 of the 3 enemy picks list that hero as a counter. It is not a win rate.</li>
+            <li>• <strong class="text-gray-200">Comp fit:</strong> every hero also gets 4 points per enemy threat its own traits answer (e.g. Heavy CC vs High Mobility), up to 24, so heroes outside the counter lists can still be suggested.</li>
+            <li>• <strong class="text-cyan-400">Your team &amp; bans:</strong> banned heroes and heroes already picked by either team are never suggested. Once your team has picks, heroes that can play a lane your team still needs get +15 and a “Fills lane” tag.</li>
+            <li>• <strong class="text-rose-400">Counter items:</strong> items are matched to enemy threat tags (healing, shields, crit, burst…). Items that answer 2+ enemies are marked Core Priority.</li>
           </ul>
         </div>
 
-        <!-- JSON Export / Import for Future Patches -->
+        <!-- JSON Export / Import -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Custom Patch JSON Override</h4>
-            <button onclick="exportMetaJson()" class="text-cyan-400 hover:underline font-semibold">Copy Active JSON</button>
+            <h4 class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Data override (JSON)</h4>
+            <button onclick="exportMetaJson()" class="text-cyan-400 hover:underline font-semibold">Copy current data</button>
           </div>
-          <textarea id="meta-json-box" rows="4" placeholder='Paste custom patch JSON overrides here (e.g. {"patch":"2.2.24","notes":"Custom balance"})...' class="w-full rounded-xl bg-[#090d16] border border-gray-700 p-2.5 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-cyan-500"></textarea>
+          <p class="text-[11px] text-gray-500 leading-relaxed">
+            Paste <code class="text-gray-300">{"patch": "…", "season": "…", "heroes": [ … ], "items": [ … ]}</code>.
+            Entries are matched by <code class="text-gray-300">id</code>: existing ones are updated with the fields you give,
+            new ids are added. The override is saved on this device and re-applied every time the HUD opens.
+          </p>
+          <p class="text-[11px]">Saved override: <span id="override-status" class="text-gray-300">none</span></p>
+          <textarea id="meta-json-box" rows="4" placeholder='{"patch":"2.2.24","heroes":[{"id":"hirara","counters":["Khufra","Minsitthar","Franco","Saber","Kaja"]}]}' class="w-full rounded-xl bg-[#090d16] border border-gray-700 p-2.5 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-cyan-500"></textarea>
           <div class="flex gap-2">
             <button onclick="importMetaJson()" class="flex-1 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold transition">
-              Apply Patch JSON
+              Apply override
+            </button>
+            <button onclick="removeSavedOverride()" class="py-2 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-semibold transition">
+              Remove saved
             </button>
           </div>
         </div>
@@ -345,6 +378,22 @@
       heavy_cc: { label: "Heavy CC", color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/30" },
       high_mobility: { label: "High Mobility", color: "text-pink-400 bg-pink-500/10 border-pink-500/30" },
       summons_clones: { label: "Clones / Multi-Hit", color: "text-yellow-400 bg-yellow-500/10 border-yellow-500/30" }
+    };
+
+    // Which of a hero's own traits answer an enemy threat tag (used for "comp fit" scoring,
+    // so heroes outside the hand-written counter lists can still be suggested).
+    const TAG_ANSWERS = {
+      high_heal: ["burst_phys", "burst_magic"],
+      shield_heavy: ["burst_magic", "sustained_magic"],
+      crit_basic: ["high_hp", "heavy_cc"],
+      attack_speed: ["high_hp", "heavy_cc"],
+      burst_phys: ["high_hp", "shield_heavy"],
+      burst_magic: ["high_hp", "shield_heavy"],
+      sustained_magic: ["high_mobility", "burst_phys"],
+      high_hp: ["sustained_magic", "attack_speed"],
+      heavy_cc: ["high_mobility", "shield_heavy"],
+      high_mobility: ["heavy_cc"],
+      summons_clones: ["sustained_magic", "heavy_cc"]
     };
 
     // Comprehensive MLBB Hero Roster (Season 42 Meta + Core Classics)
@@ -639,6 +688,8 @@
     // APPLICATION STATE
     // =========================================================================
     let enemySlots = [null, null, null, null, null]; // Stores hero IDs
+    let allySlots = [null, null, null, null, null];  // Your team's picks
+    let banSlots = Array(10).fill(null);             // 0-4 your bans, 5-9 enemy bans
     let activeSlotIndex = 0;
     let activeTab = "picks";
     let counterLaneFilter = "ALL";
@@ -649,7 +700,8 @@
     // INITIALIZATION & UI RENDERING
     // =========================================================================
     function initApp() {
-      renderEnemySlots();
+      applySavedOverrides();
+      renderAllSlots();
       updateAnalysis();
     }
 
@@ -691,57 +743,118 @@
     }
 
     // =========================================================================
-    // ENEMY DRAFT BUILDER (5 SLOTS)
+    // DRAFT BUILDER: ENEMY PICKS, YOUR TEAM'S PICKS, BANS
     // =========================================================================
-    function renderEnemySlots() {
-      const container = document.getElementById("enemy-slots-grid");
-      const count = enemySlots.filter(Boolean).length;
-      document.getElementById("selected-count").textContent = count;
+    // In the Android overlay, slots follow on-screen pick order (E1-E5 / A1-A5) because the app
+    // fills them from the draft screen. On the website, pick slots are labelled by lane.
+    const IS_OVERLAY = !!(window.AndroidHud && AndroidHud.isOverlay && AndroidHud.isOverlay());
+    const ALL_LANES = ["EXP", "Jungle", "Mid", "Gold", "Roam"];
+    const GROUPS = {
+      enemy: { title: "ENEMY HERO", border: "border-rose-500/40", text: "text-rose-400/90", chip: "bg-rose-500/15 border-rose-500/30" },
+      ally: { title: "YOUR TEAM'S HERO", border: "border-emerald-500/40", text: "text-emerald-400/90", chip: "bg-emerald-500/15 border-emerald-500/30" },
+      bans: { title: "BANNED HERO" }
+    };
+    let activeGroup = "enemy";
 
-      container.innerHTML = enemySlots.map((heroId, idx) => {
-        const hero = HERO_DATABASE.find(h => h.id === heroId);
-        const laneTag = LANE_LABELS[idx];
+    function slotsOf(group) {
+      return group === "ally" ? allySlots : group === "bans" ? banSlots : enemySlots;
+    }
 
-        if (!hero) {
-          return `
-            <button onclick="openHeroModal(${idx})" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#090d16] hover:bg-gray-900 border border-dashed border-gray-700 hover:border-cyan-500/60 transition min-h-[68px] active:scale-95">
-              <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-cyan-400 mb-1">${laneTag}</span>
-              <div class="w-7 h-7 rounded-full bg-gray-800/80 group-hover:bg-cyan-500/20 flex items-center justify-center text-gray-400 group-hover:text-cyan-300">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-              <span class="text-[10px] text-gray-500 mt-1">Pick</span>
-            </button>
-          `;
-        }
+    function heroById(id) {
+      return HERO_DATABASE.find(h => h.id === id);
+    }
 
-        const primaryRole = hero.roles[0];
-        const roleBadgeColor = getRoleBadgeColor(primaryRole);
+    function slotLabel(group, idx) {
+      if (group === "bans") return idx < 5 ? `You ${idx + 1}` : `Enemy ${idx - 4}`;
+      if (IS_OVERLAY) return (group === "ally" ? "A" : "E") + (idx + 1);
+      return LANE_LABELS[idx];
+    }
 
+    /** Heroes nobody can pick any more: banned, or already taken by either team. */
+    function unavailableIds() {
+      return new Set([...enemySlots, ...allySlots, ...banSlots].filter(Boolean));
+    }
+
+    function renderAllSlots() {
+      renderEnemySlots();
+      renderAllySlots();
+      renderBanSlots();
+    }
+
+    function pickSlotHtml(group, idx) {
+      const hero = heroById(slotsOf(group)[idx]);
+      const label = slotLabel(group, idx);
+      const g = GROUPS[group];
+
+      if (!hero) {
         return `
-          <div class="relative flex flex-col items-center justify-between p-1.5 rounded-xl bg-gradient-to-b from-gray-800/90 to-[#090d16] border border-rose-500/40 min-h-[68px] shadow-sm">
-            <button onclick="removeEnemySlot(${idx}, event)" title="Remove ${hero.name}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-gray-900 border border-gray-700 hover:border-rose-500 text-gray-400 hover:text-rose-400 flex items-center justify-center text-[10px] font-bold z-10">
-              ✕
-            </button>
-            <button onclick="openHeroModal(${idx})" class="w-full flex flex-col items-center text-center focus:outline-none">
-              <span class="text-[9px] font-bold uppercase tracking-wider text-rose-400/90">${laneTag}</span>
-              <div class="w-7 h-7 my-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center font-display font-bold text-xs text-white">
-                ${hero.name.slice(0, 2).toUpperCase()}
-              </div>
-              <span class="text-[11px] font-bold text-white truncate w-full px-0.5">${hero.name}</span>
-              <span class="text-[9px] px-1 rounded ${roleBadgeColor} mt-0.5">${primaryRole}</span>
-            </button>
-          </div>
+          <button onclick="openHeroModal(${idx}, '${group}')" class="group relative flex flex-col items-center justify-center p-2 rounded-xl bg-[#090d16] hover:bg-gray-900 border border-dashed border-gray-700 hover:border-cyan-500/60 transition min-h-[68px] active:scale-95">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-cyan-400 mb-1">${label}</span>
+            <div class="w-7 h-7 rounded-full bg-gray-800/80 group-hover:bg-cyan-500/20 flex items-center justify-center text-gray-400 group-hover:text-cyan-300">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <span class="text-[10px] text-gray-500 mt-1">Pick</span>
+          </button>
         `;
-      }).join("");
+      }
 
+      const primaryRole = hero.roles[0];
+      return `
+        <div class="relative flex flex-col items-center justify-between p-1.5 rounded-xl bg-gradient-to-b from-gray-800/90 to-[#090d16] border ${g.border} min-h-[68px] shadow-sm">
+          <button onclick="removeSlot('${group}', ${idx}, event)" title="Remove ${hero.name}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-gray-900 border border-gray-700 hover:border-rose-500 text-gray-400 hover:text-rose-400 flex items-center justify-center text-[10px] font-bold z-10">
+            ✕
+          </button>
+          <button onclick="openHeroModal(${idx}, '${group}')" class="w-full flex flex-col items-center text-center focus:outline-none">
+            <span class="text-[9px] font-bold uppercase tracking-wider ${g.text}">${label}</span>
+            <div class="w-7 h-7 my-0.5 rounded-lg ${g.chip} border flex items-center justify-center font-display font-bold text-xs text-white">
+              ${hero.name.slice(0, 2).toUpperCase()}
+            </div>
+            <span class="text-[11px] font-bold text-white truncate w-full px-0.5">${hero.name}</span>
+            <span class="text-[9px] px-1 rounded ${getRoleBadgeColor(primaryRole)} mt-0.5">${primaryRole}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderEnemySlots() {
+      document.getElementById("selected-count").textContent = enemySlots.filter(Boolean).length;
+      document.getElementById("enemy-slots-grid").innerHTML = enemySlots.map((_, idx) => pickSlotHtml("enemy", idx)).join("");
       renderThreatSummary();
+    }
+
+    function renderAllySlots() {
+      document.getElementById("ally-count").textContent = allySlots.filter(Boolean).length;
+      document.getElementById("ally-slots-grid").innerHTML = allySlots.map((_, idx) => pickSlotHtml("ally", idx)).join("");
+    }
+
+    function renderBanSlots() {
+      document.getElementById("ban-count").textContent = banSlots.filter(Boolean).length;
+      const chip = idx => {
+        const hero = heroById(banSlots[idx]);
+        if (!hero) {
+          return `<button onclick="openHeroModal(${idx}, 'bans')" title="${slotLabel("bans", idx)} ban" class="h-8 rounded-lg border border-dashed border-gray-700 hover:border-cyan-500/60 text-gray-500 hover:text-cyan-300 text-xs transition active:scale-95">+</button>`;
+        }
+        return `
+          <button onclick="openHeroModal(${idx}, 'bans')" oncontextmenu="removeSlot('bans', ${idx}, event); return false;" title="${hero.name} (banned) — long-press / right-click to clear" class="relative h-8 rounded-lg bg-gray-800/80 border border-gray-600 text-[10px] font-bold text-gray-300 line-through decoration-rose-400/80 truncate px-0.5">
+            ${hero.name.slice(0, 6)}
+            <span onclick="removeSlot('bans', ${idx}, event)" class="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-gray-900 border border-gray-700 text-gray-400 hover:text-rose-400 flex items-center justify-center text-[8px] no-underline">✕</span>
+          </button>
+        `;
+      };
+      const row = (from, title) => `
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 w-10 shrink-0">${title}</span>
+          <div class="grid grid-cols-5 gap-1 flex-1">${[0, 1, 2, 3, 4].map(i => chip(from + i)).join("")}</div>
+        </div>
+      `;
+      document.getElementById("ban-slots-grid").innerHTML = row(0, "Yours") + row(5, "Enemy");
     }
 
     function renderThreatSummary() {
       const bar = document.getElementById("threat-summary-bar");
-      const selectedHeroes = enemySlots.map(id => HERO_DATABASE.find(h => h.id === id)).filter(Boolean);
+      const selectedHeroes = enemySlots.map(heroById).filter(Boolean);
 
       if (selectedHeroes.length === 0) {
         bar.innerHTML = `<span class="text-[11px] text-gray-500">Tap any slot above to lock enemy heroes or try <button onclick="loadSampleMetaEnemy()" class="text-amber-400 underline">S42 Meta Comp</button>.</span>`;
@@ -766,36 +879,62 @@
       }).join("");
     }
 
-    function removeEnemySlot(idx, event) {
-      if (event) event.stopPropagation();
-      enemySlots[idx] = null;
-      if (window.AndroidHud && AndroidHud.clearSlot) AndroidHud.clearSlot(idx);
-      renderEnemySlots();
+    function removeSlot(group, idx, event) {
+      if (event) { event.stopPropagation(); event.preventDefault(); }
+      slotsOf(group)[idx] = null;
+      if (window.AndroidHud && AndroidHud.clearSlot) AndroidHud.clearSlot(group, idx);
+      renderAllSlots();
       updateAnalysis();
     }
 
     function resetDraft() {
       enemySlots = [null, null, null, null, null];
-      if (window.AndroidHud && AndroidHud.clearSlot) AndroidHud.clearSlot(-1);
-      renderEnemySlots();
+      allySlots = [null, null, null, null, null];
+      banSlots = Array(10).fill(null);
+      if (window.AndroidHud && AndroidHud.clearSlot) AndroidHud.clearSlot("all", -1);
+      renderAllSlots();
       updateAnalysis();
-      showToast("Enemy Draft Cleared");
+      showToast("Draft Cleared");
     }
 
     function loadSampleMetaEnemy() {
       // Season 42 Meta Composition: Belerick, Hirara, Zhuxin, Obsidia, Marcel
       enemySlots = ["belerick", "hirara", "zhuxin", "obsidia", "marcel"];
-      renderEnemySlots();
+      allySlots = allySlots.map(id => (enemySlots.includes(id) ? null : id));
+      banSlots = banSlots.map(id => (enemySlots.includes(id) ? null : id));
+      renderAllSlots();
       updateAnalysis();
       showToast("Loaded Season 42 Meta Enemy Lineup");
+    }
+
+    /**
+     * Lanes your team has not covered yet. On the website ally slots are lanes; in the app they
+     * are pick order, so each ally is given its first lane still free (single-lane heroes first).
+     */
+    function teamLaneState() {
+      const taken = new Set();
+      const allyCount = allySlots.filter(Boolean).length;
+      if (!IS_OVERLAY) {
+        allySlots.forEach((id, i) => { if (id) taken.add(LANE_LABELS[i]); });
+      } else {
+        allySlots.map(heroById).filter(Boolean)
+          .sort((a, b) => a.lanes.length - b.lanes.length)
+          .forEach(h => {
+            const lane = h.lanes.find(l => !taken.has(l));
+            if (lane) taken.add(lane);
+          });
+      }
+      return { allyCount, open: ALL_LANES.filter(l => !taken.has(l)) };
     }
 
     // =========================================================================
     // HERO SELECTOR MODAL
     // =========================================================================
-    function openHeroModal(slotIdx) {
+    function openHeroModal(slotIdx, group = "enemy") {
       activeSlotIndex = slotIdx;
-      document.getElementById("modal-slot-label").textContent = `(${LANE_LABELS[slotIdx]} • Slot ${slotIdx + 1})`;
+      activeGroup = group;
+      document.getElementById("modal-title").textContent = `SELECT ${GROUPS[group].title}`;
+      document.getElementById("modal-slot-label").textContent = `(${slotLabel(group, slotIdx)})`;
       document.getElementById("hero-search-input").value = "";
       document.getElementById("hero-modal").classList.remove("hidden");
       renderHeroGrid();
@@ -821,6 +960,8 @@
     function renderHeroGrid() {
       const query = document.getElementById("hero-search-input").value.trim().toLowerCase();
       const grid = document.getElementById("hero-roster-grid");
+      const unavailable = unavailableIds();
+      const current = slotsOf(activeGroup)[activeSlotIndex];
 
       const filtered = HERO_DATABASE.filter(h => {
         const matchesRole = modalRoleFilter === "ALL" || h.roles.includes(modalRoleFilter);
@@ -829,15 +970,15 @@
       }).sort((a, b) => a.name.localeCompare(b.name));
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-gray-400">No matching heroes found in Patch 2.2.23 database.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-gray-400">No matching heroes found in Patch ${PATCH_META.version} database.</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(hero => {
-        const isAlreadyPicked = enemySlots.includes(hero.id);
+        const isTaken = unavailable.has(hero.id) && hero.id !== current;
         const badgeColor = getRoleBadgeColor(hero.roles[0]);
         return `
-          <button onclick="selectEnemyHero('${hero.id}')" ${isAlreadyPicked ? "disabled" : ""} class="flex flex-col items-start p-2 rounded-xl border text-left transition ${isAlreadyPicked ? "bg-gray-900/40 border-gray-800 opacity-40 cursor-not-allowed" : "bg-[#090d16] hover:bg-gray-800/90 border-gray-800 hover:border-cyan-500/50 active:scale-95"}">
+          <button onclick="selectHero('${hero.id}')" ${isTaken ? "disabled" : ""} class="flex flex-col items-start p-2 rounded-xl border text-left transition ${isTaken ? "bg-gray-900/40 border-gray-800 opacity-40 cursor-not-allowed" : "bg-[#090d16] hover:bg-gray-800/90 border-gray-800 hover:border-cyan-500/50 active:scale-95"}">
             <div class="flex items-center justify-between w-full mb-1">
               <span class="font-bold text-xs text-white truncate">${hero.name}</span>
             </div>
@@ -848,12 +989,12 @@
       }).join("");
     }
 
-    function selectEnemyHero(heroId) {
-      enemySlots[activeSlotIndex] = heroId;
-      // Android app: learn this slot's on-screen portrait as `heroId`.
-      if (window.AndroidHud && AndroidHud.teach) AndroidHud.teach(activeSlotIndex, heroId);
+    function selectHero(heroId) {
+      slotsOf(activeGroup)[activeSlotIndex] = heroId;
+      // Android app: learn this slot's on-screen portrait / ban icon as `heroId`.
+      if (window.AndroidHud && AndroidHud.teach) AndroidHud.teach(activeGroup, activeSlotIndex, heroId);
       closeHeroModal();
-      renderEnemySlots();
+      renderAllSlots();
       updateAnalysis();
     }
 
@@ -893,14 +1034,16 @@
 
       // Score candidate heroes based on how many selected enemies they counter
       const candidateScores = {};
+      const unavailable = unavailableIds();
+      const { allyCount, open: openLanes } = teamLaneState();
 
       selectedEnemies.forEach(enemy => {
         enemy.counters.forEach((counterName, idx) => {
           // Ignore non-hero item placeholders if any
           const candidateHero = HERO_DATABASE.find(h => h.name.toLowerCase() === counterName.toLowerCase());
           if (!candidateHero) return;
-          // Don't recommend a hero already picked by the enemy
-          if (enemySlots.includes(candidateHero.id)) return;
+          // Don't recommend a hero that is banned or already picked by either team
+          if (unavailable.has(candidateHero.id)) return;
 
           if (!candidateScores[candidateHero.id]) {
             candidateScores[candidateHero.id] = {
@@ -918,13 +1061,49 @@
         });
       });
 
+      // Comp fit: every hero gets a few points per enemy threat its own traits answer
+      // (e.g. Heavy CC vs High Mobility). Capped so hand-written counters still lead.
+      HERO_DATABASE.forEach(hero => {
+        if (unavailable.has(hero.id)) return;
+        let fit = 0;
+        const why = {};
+        selectedEnemies.forEach(enemy => {
+          enemy.tags.forEach(threat => {
+            const answer = (TAG_ANSWERS[threat] || []).find(t => hero.tags.includes(t));
+            if (!answer) return;
+            fit += 4;
+            const label = `${TAG_METADATA[answer].label} vs ${TAG_METADATA[threat].label}`;
+            why[label] = (why[label] || 0) + 1;
+          });
+        });
+        if (fit === 0) return;
+        const entry = candidateScores[hero.id] || (candidateScores[hero.id] = { hero, score: 0, beats: [], reasons: [] });
+        entry.score += Math.min(fit, 24);
+        entry.fitReasons = Object.entries(why).sort((a, b) => b[1] - a[1])
+          .map(([label, n]) => (n > 1 ? `${label} ×${n}` : label));
+      });
+
+      // Once your team has picks, favour heroes that can play a lane your team still needs.
+      Object.values(candidateScores).forEach(entry => {
+        entry.fillsLane = allyCount > 0 ? entry.hero.lanes.find(l => openLanes.includes(l)) : null;
+        if (entry.fillsLane) entry.score += 15;
+      });
+
       let ranked = Object.values(candidateScores)
         .filter(entry => counterLaneFilter === "ALL" || entry.hero.lanes.includes(counterLaneFilter))
         .sort((a, b) => b.score - a.score)
         .slice(0, 8);
 
+      const needsBanner = allyCount > 0
+        ? `<div class="text-[11px] text-gray-400 bg-[#111827]/70 border border-gray-800 rounded-lg px-2.5 py-1.5">
+             Your team still needs: ${openLanes.length
+               ? openLanes.map(l => `<strong class="text-emerald-400">${l}</strong>`).join(" · ")
+               : `<span class="text-gray-300">all lanes covered</span>`}
+           </div>`
+        : "";
+
       if (ranked.length === 0) {
-        container.innerHTML = `
+        container.innerHTML = needsBanner + `
           <div class="bg-[#111827] border border-gray-800 rounded-xl p-5 text-center text-xs text-gray-400">
             No direct counter-picks found for <strong class="text-cyan-400">${counterLaneFilter}</strong> lane against this specific lineup. Try switching to <strong>All Lanes</strong>.
           </div>
@@ -932,10 +1111,21 @@
         return;
       }
 
-      container.innerHTML = ranked.map((item, index) => {
-        const { hero, score, beats, reasons } = item;
-        const matchPct = Math.min(99, 68 + Math.round(score * 0.42));
+      container.innerHTML = needsBanner + ranked.map((item, index) => {
+        const { hero, beats, reasons, fillsLane, fitReasons = [] } = item;
         const badgeColor = getRoleBadgeColor(hero.roles[0]);
+        const strongVs = beats.length
+          ? `<div class="flex items-center gap-1 flex-wrap mt-1">
+               <span class="text-[10px] text-gray-400">Strong vs:</span>
+               ${beats.map(b => `<span class="text-[10px] font-semibold px-1.5 py-0.2 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded">${b}</span>`).join("")}
+             </div>`
+          : "";
+        const badge = beats.length
+          ? `<span title="How many of the enemy picks list this hero as a counter" class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Counters ${beats.length}/${selectedEnemies.length}</span>`
+          : `<span title="Not a listed counter, but its traits answer this lineup's threats" class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold bg-gray-800 text-gray-300 border border-gray-700">Comp fit</span>`;
+        const explanation = reasons[0]
+          ? reasons[0] + (fitReasons.length ? `<span class="block mt-1 text-[11px] text-gray-500">Also: ${fitReasons.slice(0, 2).join(" · ")}</span>` : "")
+          : `Answers this lineup: ${fitReasons.slice(0, 3).join(" · ")}`;
 
         return `
           <div class="bg-[#111827] border border-gray-800 hover:border-amber-500/40 rounded-xl p-3 transition shadow-sm">
@@ -950,22 +1140,18 @@
                     <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${badgeColor}">${hero.roles.join("/")}</span>
                     <span class="text-[10px] text-gray-400 font-medium">• ${hero.lanes.join(" / ")}</span>
                   </div>
-                  <div class="flex items-center gap-1 flex-wrap mt-1">
-                    <span class="text-[10px] text-gray-400">Strong vs:</span>
-                    ${beats.map(b => `<span class="text-[10px] font-semibold px-1.5 py-0.2 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded">${b}</span>`).join("")}
-                  </div>
+                  ${strongVs}
                 </div>
               </div>
 
-              <div class="text-right shrink-0">
-                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  ${matchPct}% Edge
-                </span>
+              <div class="text-right shrink-0 space-y-1">
+                ${badge}
+                ${fillsLane ? `<div><span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Fills ${fillsLane}</span></div>` : ""}
               </div>
             </div>
 
             <p class="mt-2 text-xs text-gray-300 leading-relaxed bg-[#090d16]/80 border border-gray-800/80 rounded-lg p-2">
-              ${reasons[0]}
+              ${explanation}
             </p>
           </div>
         `;
@@ -1075,9 +1261,12 @@
     }
 
     // =========================================================================
-    // PATCH SYNC & CUSTOM META DRAWER
+    // PATCH DATA DRAWER (export / import a real data override)
     // =========================================================================
     function openMetaDrawer() {
+      document.getElementById("meta-version-display").textContent = `Patch ${PATCH_META.version} (${PATCH_META.season})`;
+      document.getElementById("meta-counts").textContent = `${HERO_DATABASE.length} heroes · ${ITEM_DATABASE.length} items`;
+      updateOverrideStatus();
       document.getElementById("meta-drawer").classList.remove("hidden");
     }
 
@@ -1085,55 +1274,125 @@
       document.getElementById("meta-drawer").classList.add("hidden");
     }
 
-    function triggerLiveMetaSync() {
-      const btn = document.getElementById("sync-now-btn");
-      btn.innerHTML = `<span>Syncing Patch ${PATCH_META.version} Ruleset...</span>`;
-      setTimeout(() => {
-        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        document.getElementById("meta-sync-time").textContent = `Verified • Today at ${now}`;
-        btn.innerHTML = `
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-          <span>Patch ${PATCH_META.version} (${PATCH_META.season}) Up to Date</span>
-        `;
-        showToast(`Synced with Patch ${PATCH_META.version} (${PATCH_META.season})`);
-      }, 450);
-    }
-
     function exportMetaJson() {
       const payload = JSON.stringify({
         patch: PATCH_META.version,
         season: PATCH_META.season,
-        heroCount: HERO_DATABASE.length,
-        itemCount: ITEM_DATABASE.length
+        heroes: HERO_DATABASE,
+        items: ITEM_DATABASE
       }, null, 2);
       const box = document.getElementById("meta-json-box");
       box.value = payload;
       box.select();
-      document.execCommand("copy");
-      showToast("Active Patch Metadata Copied to Clipboard");
+      const done = () => showToast(`Copied ${HERO_DATABASE.length} heroes & ${ITEM_DATABASE.length} items as JSON`);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).then(done, () => { document.execCommand("copy"); done(); });
+      } else {
+        document.execCommand("copy");
+        done();
+      }
+    }
+
+    /** Merge `entries` into `target` by id: update fields of known ids, append new complete ones. */
+    function mergeById(target, entries, requiredFields) {
+      let updated = 0, added = 0, skipped = 0;
+      entries.forEach(entry => {
+        if (!entry || typeof entry.id !== "string") { skipped++; return; }
+        const existing = target.find(x => x.id === entry.id);
+        if (existing) {
+          Object.assign(existing, entry);
+          updated++;
+        } else if (requiredFields.every(f => entry[f] !== undefined)) {
+          target.push(entry);
+          added++;
+        } else {
+          skipped++;
+        }
+      });
+      return { updated, added, skipped };
     }
 
     function importMetaJson() {
       const raw = document.getElementById("meta-json-box").value.trim();
       if (!raw) {
-        showToast("Paste valid Patch JSON first");
+        showToast("Paste JSON first");
         return;
       }
+      let parsed;
       try {
-        const parsed = JSON.parse(raw);
-        if (parsed.patch) {
-          PATCH_META.version = parsed.patch;
-          document.getElementById("header-patch-tag").textContent = `P${parsed.patch} • S42`;
-          document.getElementById("meta-version-display").textContent = `Patch ${parsed.patch} (${parsed.season || "Season 42"})`;
-        }
-        updateAnalysis();
-        closeMetaDrawer();
-        showToast(`Applied Custom Patch ${PATCH_META.version} Profile`);
+        parsed = JSON.parse(raw);
       } catch (e) {
         showToast("Invalid JSON format");
+        return;
       }
+      const result = applyOverride(parsed);
+      if (!result) {
+        showToast("Nothing to apply: expected patch, season, heroes or items");
+        return;
+      }
+      // Keep every applied override so it is re-applied (in order) next time the HUD opens.
+      const saved = loadSavedOverrides();
+      saved.push(parsed);
+      storeSet(OVERRIDE_KEY, JSON.stringify(saved));
+      renderAllSlots();
+      updateAnalysis();
+      closeMetaDrawer();
+      showToast(result.length ? `Applied & saved — ${result.join("; ")}` : `Patch label set to ${PATCH_META.version}`);
+    }
+
+    /** Merges one override object into the data. Returns notes, or null if it contained nothing usable. */
+    function applyOverride(parsed) {
+      if (!parsed || typeof parsed !== "object") return null;
+      const notes = [];
+      if (Array.isArray(parsed.heroes)) {
+        const r = mergeById(HERO_DATABASE, parsed.heroes, ["name", "roles", "lanes", "tags", "counters", "reason"]);
+        notes.push(`heroes: ${r.updated} updated, ${r.added} added${r.skipped ? `, ${r.skipped} skipped` : ""}`);
+      }
+      if (Array.isArray(parsed.items)) {
+        const r = mergeById(ITEM_DATABASE, parsed.items, ["name", "category", "forRoles", "patchNote", "triggerTags", "priorityBase"]);
+        notes.push(`items: ${r.updated} updated, ${r.added} added${r.skipped ? `, ${r.skipped} skipped` : ""}`);
+      }
+      const hasLabel = typeof parsed.patch === "string" || typeof parsed.season === "string";
+      if (typeof parsed.patch === "string") PATCH_META.version = parsed.patch;
+      if (typeof parsed.season === "string") PATCH_META.season = parsed.season;
+      document.getElementById("header-patch-tag").textContent = `P${PATCH_META.version} • ${PATCH_META.season.replace("Season ", "S")}`;
+      return notes.length || hasLabel ? notes : null;
+    }
+
+    // Storage can be unavailable (private mode, blocked site data): the HUD must still work.
+    const OVERRIDE_KEY = "tacticalhud.dataOverrides";
+    function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } }
+    function storeRemove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+
+    function loadSavedOverrides() {
+      try {
+        const list = JSON.parse(storeGet(OVERRIDE_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function applySavedOverrides() {
+      const saved = loadSavedOverrides();
+      saved.forEach(o => applyOverride(o));
+      updateOverrideStatus(saved.length);
+    }
+
+    function updateOverrideStatus(n = loadSavedOverrides().length) {
+      const el = document.getElementById("override-status");
+      if (el) el.textContent = n ? `${n} applied on this device` : "none";
+    }
+
+    function removeSavedOverride() {
+      if (!loadSavedOverrides().length) {
+        showToast("No saved override on this device");
+        return;
+      }
+      storeRemove(OVERRIDE_KEY);
+      // Reload so the built-in data is used again from a clean state.
+      location.reload();
     }
 
     // =========================================================================
@@ -1153,31 +1412,38 @@
 
     // =========================================================================
     // ANDROID APP BRIDGE (inactive in a normal browser)
-    // The Tactical HUD Android app reads enemy picks off the MLBB draft screen
-    // and calls hudSetEnemies([id|null, ×5]) in the game's pick order.
+    // The Tactical HUD Android app reads the MLBB draft screen and calls
+    // hudSetDraft({enemy:[5], ally:[5], bans:[10]}) with hero ids (or null) in on-screen order.
+    // Detected heroes fill their slots; nulls never clear what is already there.
     // =========================================================================
-    if (window.AndroidHud && AndroidHud.isOverlay && AndroidHud.isOverlay()) {
-      // Slots map to on-screen enemy pick positions, not lanes, while auto-detecting.
-      LANE_LABELS.splice(0, 5, "E1", "E2", "E3", "E4", "E5");
-    }
-
-    window.hudSetEnemies = function (ids) {
-      if (!Array.isArray(ids)) return;
+    window.hudSetDraft = function (draft) {
+      if (!draft || typeof draft !== "object") return;
       let changed = false;
-      ids.slice(0, 5).forEach((id, idx) => {
-        if (!id || enemySlots[idx] === id) return;
-        if (!HERO_DATABASE.some(h => h.id === id)) return;
-        const dup = enemySlots.indexOf(id);
-        if (dup !== -1) enemySlots[dup] = null;
-        enemySlots[idx] = id;
-        changed = true;
+      ["enemy", "ally", "bans"].forEach(group => {
+        const ids = draft[group];
+        if (!Array.isArray(ids)) return;
+        const slots = slotsOf(group);
+        ids.slice(0, slots.length).forEach((id, idx) => {
+          if (!id || slots[idx] === id || !heroById(id)) return;
+          // A hero can only be in one place in a draft: move it rather than duplicate it.
+          ["enemy", "ally", "bans"].forEach(g => {
+            const s = slotsOf(g);
+            const at = s.indexOf(id);
+            if (at !== -1) s[at] = null;
+          });
+          slots[idx] = id;
+          changed = true;
+        });
       });
       if (changed) {
-        renderEnemySlots();
+        renderAllSlots();
         updateAnalysis();
-        showToast("Enemy picks auto-filled");
+        showToast("Draft auto-filled from screen");
       }
     };
+
+    // Older app builds only sent enemy picks.
+    window.hudSetEnemies = ids => window.hudSetDraft({ enemy: ids });
 
     window.onload = initApp;
   </script>
