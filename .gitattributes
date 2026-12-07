@@ -1,0 +1,5 @@
+# Keep LF everywhere: the Android build runs in WSL (gradlew / *.sh need LF),
+# and android/web/hud.css.stamp hashes index.html byte-for-byte.
+* text=auto eol=lf
+*.jar binary
+*.png binary
