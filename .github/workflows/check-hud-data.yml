@@ -1,0 +1,19 @@
+# hud-data.js on main is downloaded by every installed HUD, so check it before it gets there:
+# valid by the page's own rules, and dataVersion bumped whenever the data changed.
+name: Check hud-data.js
+
+on:
+  pull_request:
+    paths:
+      - hud-data.js
+      - index.html
+      - tools/check-hud-data.mjs
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: node tools/check-hud-data.mjs "origin/${{ github.base_ref }}"

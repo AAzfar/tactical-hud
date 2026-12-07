@@ -302,12 +302,16 @@
           </div>
           <div class="flex items-center justify-between">
             <span class="text-gray-400">Data source:</span>
-            <span id="meta-source" class="text-gray-300">Hand-curated, built into the page</span>
+            <span id="meta-source" class="text-gray-300">—</span>
           </div>
           <p class="text-[11px] text-gray-500 leading-relaxed">
-            Nothing is downloaded from the game or synced live. Counters, threat tags and item notes are a
-            hand-written ruleset and can lag behind balance patches. Apply corrections below.
+            Counters, threat tags and item notes are a hand-written ruleset and can lag behind balance patches.
+            Nothing is read from the game. A few times a day the HUD checks this project's GitHub for a newer
+            copy of that ruleset and uses it if there is one. Apply your own corrections below.
           </p>
+          <button onclick="checkForDataUpdate(true)" class="w-full py-2 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-semibold transition">
+            Check for data update
+          </button>
         </div>
 
         <!-- How suggestions are scored -->
@@ -362,7 +366,6 @@
       document.body.innerHTML = '<p style="color:#fca5a5;padding:16px;font-family:sans-serif">hud-data.js did not load. Keep it next to index.html.</p>';
       throw new Error("hud-data.js missing");
     }
-    const PATCH_META = { version: HUD_DATA.patch, season: HUD_DATA.season };
 
     const LANE_LABELS = ["EXP", "Jungle", "Mid", "Gold", "Roam"];
 
@@ -397,9 +400,127 @@
       summons_clones: ["sustained_magic", "heavy_cc"]
     };
 
-    const HERO_DATABASE = HUD_DATA.heroes;
+    // =========================================================================
+    // DATA UPDATES: newer hud-data.js published to the repo reaches the HUD (web page and APK)
+    // without an app update. The download is parsed as JSON and validated, never executed.
+    // Whichever is newer by "dataVersion" wins: the bundled copy or the last download.
+    // =========================================================================
+    const DATA_URL = "https://raw.githubusercontent.com/AAzfar/tactical-hud/main/hud-data.js";
+    const REMOTE_DATA_KEY = "tacticalhud.remoteData";
+    const REMOTE_CHECKED_KEY = "tacticalhud.remoteCheckedAt";
+    const REMOTE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+    const MIN_HEROES = 100; // a truncated or broken file must not wipe the roster
 
+    let dataSource = "bundled";
+    {
+      const cached = validateHudData(parseJsonOrNull(storeGet(REMOTE_DATA_KEY)));
+      if (cached && cached.dataVersion > (HUD_DATA.dataVersion || 0)) {
+        window.HUD_DATA = cached;
+        dataSource = "downloaded";
+      } else if (cached) {
+        storeRemove(REMOTE_DATA_KEY); // the bundled copy has caught up
+      }
+    }
+
+    const PATCH_META = { version: HUD_DATA.patch, season: HUD_DATA.season, dataVersion: HUD_DATA.dataVersion || 0 };
+    const HERO_DATABASE = HUD_DATA.heroes;
     const ITEM_DATABASE = HUD_DATA.items;
+
+    function parseJsonOrNull(text) {
+      try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+    }
+
+    /** The JSON object in a hud-data.js file's text (everything after `window.HUD_DATA =`). */
+    function parseHudDataJs(text) {
+      const at = text.indexOf("window.HUD_DATA");
+      const start = text.indexOf("{", at);
+      const end = text.lastIndexOf("}");
+      if (at < 0 || start < 0 || end < start) return null;
+      return parseJsonOrNull(text.slice(start, end + 1));
+    }
+
+    /**
+     * Returns `d` if it is complete, well-formed HUD data, else null. Text is rendered into HTML,
+     * so ids must be plain slugs and no string may contain < > " or a backtick.
+     */
+    function validateHudData(d) {
+      const str = v => typeof v === "string" && v.length > 0 && v.length <= 400 && !/[<>"`]/.test(v);
+      const strs = v => Array.isArray(v) && v.length <= 20 && v.every(str);
+      const slug = v => typeof v === "string" && /^[a-z0-9_-]{1,40}$/.test(v);
+      if (!d || typeof d !== "object") return null;
+      if (!Number.isInteger(d.dataVersion) || d.dataVersion < 1 || !str(d.patch) || !str(d.season)) return null;
+      if (!Array.isArray(d.heroes) || d.heroes.length < MIN_HEROES || !Array.isArray(d.items) || !d.items.length) return null;
+      const heroOk = h => h && slug(h.id) && str(h.name) && strs(h.roles) && strs(h.lanes) && strs(h.tags) && strs(h.counters) && str(h.reason);
+      const itemOk = i => i && slug(i.id) && str(i.name) && str(i.category) && strs(i.forRoles) && str(i.patchNote) &&
+        strs(i.triggerTags) && Number.isFinite(i.priorityBase) && (i.accent === undefined || str(i.accent));
+      if (!d.heroes.every(heroOk) || !d.items.every(itemOk)) return null;
+      if (new Set(d.heroes.map(h => h.id)).size !== d.heroes.length) return null;
+      if (d.sampleEnemyComp !== undefined && !(Array.isArray(d.sampleEnemyComp) && d.sampleEnemyComp.every(slug))) return null;
+      return d;
+    }
+
+    function draftIsEmpty() {
+      return [...enemySlots, ...allySlots, ...banSlots].every(id => !id);
+    }
+
+    /** Swaps in new base data (keeping the same arrays), then re-applies the device's saved overrides. */
+    function applyBaseData(data) {
+      window.HUD_DATA = data;
+      HERO_DATABASE.splice(0, HERO_DATABASE.length, ...data.heroes);
+      ITEM_DATABASE.splice(0, ITEM_DATABASE.length, ...data.items);
+      Object.assign(PATCH_META, { version: data.patch, season: data.season, dataVersion: data.dataVersion });
+      dataSource = "downloaded";
+      applySavedOverrides();
+      renderPatchLabels();
+      renderAllSlots();
+      updateAnalysis();
+      updateDataSourceStatus();
+    }
+
+    /**
+     * Downloads hud-data.js from the repo if it has not been checked recently (or `manual` is set)
+     * and keeps it when its dataVersion is newer. Applied right away if the draft is empty,
+     * otherwise the next time the HUD opens, so a draft in progress is never disturbed.
+     */
+    async function checkForDataUpdate(manual = false) {
+      const last = Number(storeGet(REMOTE_CHECKED_KEY)) || 0;
+      if (!manual && Date.now() - last < REMOTE_CHECK_EVERY_MS) return;
+      if (!window.fetch) return;
+      let text;
+      try {
+        const ctrl = window.AbortController ? new AbortController() : null;
+        const timer = ctrl && setTimeout(() => ctrl.abort(), 10000);
+        const res = await fetch(DATA_URL, { cache: "no-cache", signal: ctrl ? ctrl.signal : undefined });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        text = await res.text();
+      } catch (e) {
+        if (manual) showToast("Couldn't reach the update server");
+        return; // offline: try again next time the HUD opens
+      }
+      storeSet(REMOTE_CHECKED_KEY, String(Date.now()));
+      const data = validateHudData(parseHudDataJs(text));
+      if (!data) {
+        if (manual) showToast("Downloaded data was invalid; kept the current data");
+        return;
+      }
+      if (data.dataVersion <= PATCH_META.dataVersion) {
+        if (manual) showToast(`Up to date (patch ${PATCH_META.version})`);
+        return;
+      }
+      storeSet(REMOTE_DATA_KEY, JSON.stringify(data));
+      if (draftIsEmpty()) {
+        applyBaseData(data);
+        showToast(`Hero data updated to patch ${data.patch}`);
+      } else {
+        showToast(`Patch ${data.patch} data downloaded; used next time the HUD opens`);
+      }
+    }
+
+    function updateDataSourceStatus() {
+      const el = document.getElementById("meta-source");
+      if (el) el.textContent = `${dataSource === "downloaded" ? "Downloaded update" : "Built into the app/page"} · data v${PATCH_META.dataVersion}`;
+    }
 
     // =========================================================================
     // APPLICATION STATE
@@ -421,6 +542,8 @@
       renderPatchLabels();
       renderAllSlots();
       updateAnalysis();
+      updateDataSourceStatus();
+      checkForDataUpdate();
     }
 
     // Patch/season text shown on the page comes only from PATCH_META (hud-data.js + overrides):

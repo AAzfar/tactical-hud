@@ -4,7 +4,11 @@
 // Everything after "window.HUD_DATA =" must stay strict JSON (double-quoted keys and strings,
 // no comments, no trailing commas): the Android build and future tools parse it as JSON.
 // It is a .js file rather than .json only so the page can load it from file:// with a <script> tag.
+//
+// "dataVersion" must go up by 1 on every change. Installed HUDs download this file from the main
+// branch and only switch to it when its dataVersion is higher than the one they already have.
 window.HUD_DATA = {
+  "dataVersion": 1,
   "patch": "2.2.23",
   "season": "Season 42",
   "sampleEnemyComp": ["belerick", "hirara", "zhuxin", "obsidia", "marcel"],
