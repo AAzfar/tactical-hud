@@ -1,6 +1,6 @@
 # Tactical HUD for Android
 
-Wraps the web HUD (`../index.html`) in an Android app that reads the MLBB draft screen and
+Wraps the web HUD (`../index.html` and its game data `../hud-data.js`) in an Android app that reads the MLBB draft screen and
 fills enemy picks, your team's picks and bans automatically.
 
 ## How it works
@@ -27,7 +27,7 @@ fills enemy picks, your team's picks and bans automatically.
 | `PortraitMatcher.kt` | `Fingerprint` and the on-disk `TemplateStore` |
 | `CalibrationView.kt` | Draggable region boxes with a live per-slot readout |
 | `HudPrefs.kt` | Regions (enemy/ally picks, bans, draft marker), calibration and threshold storage |
-| `LearnedData.kt` | Backup / restore zip and hero icon import |
+| `LearnedData.kt` | Backup / restore zip and hero icon import (hero names come from `hud-data.js`) |
 | `MainActivity.kt` | Launcher screen, permissions, Learned menu |
 
 ## Build
@@ -46,7 +46,7 @@ cd android
 
 ### Offline styles
 
-The APK doesn't load the Tailwind CDN. At build time `index.html` is copied into the assets, and
+The APK doesn't load the Tailwind CDN. At build time `index.html` and `hud-data.js` are copied into the assets, and
 the CDN script is swapped for the pre-built `web/hud.css`.
 
 After changing classes in `index.html`, regenerate the stylesheet with Windows Node:

@@ -9,7 +9,7 @@ import java.io.File
 
 class LearnedDataTest {
     // Unit tests run with the module (android/app) as working directory.
-    private val heroes = LearnedData.parseHeroes(File("../../index.html").readText())
+    private val heroes = LearnedData.parseHeroes(File("../../hud-data.js").readText())
 
     @Test
     fun parsesWholeRosterFromThePage() {

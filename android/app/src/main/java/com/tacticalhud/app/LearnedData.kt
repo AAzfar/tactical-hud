@@ -78,19 +78,42 @@ object LearnedData {
 
     private fun normalize(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
 
-    /** Hero lookup (normalized id or name → id), read from the bundled HUD page so it never drifts. */
+    /** Hero lookup (normalized id or name → id), read from the bundled HUD data so it never drifts. */
     fun knownHeroes(ctx: Context): Map<String, String> =
-        parseHeroes(ctx.assets.open("index.html").bufferedReader().use { it.readText() })
+        parseHeroes(ctx.assets.open("hud-data.js").bufferedReader().use { it.readText() })
 
-    /** Pulls `{ id: "...", name: "..." }` hero entries out of the HUD page. */
-    fun parseHeroes(html: String): Map<String, String> {
+    /**
+     * Pulls `{ "id": "...", "name": "..." }` entries out of the `"heroes"` array of hud-data.js.
+     * Only that array is scanned, so items (which also have an id and a name) never count as heroes.
+     */
+    fun parseHeroes(data: String): Map<String, String> {
         val map = mutableMapOf<String, String>()
-        Regex("""\{ id: "([a-z0-9]+)", name: "([^"]+)"""").findAll(html).forEach { m ->
+        Regex(""""id":\s*"([a-z0-9]+)",\s*"name":\s*"([^"]+)"""").findAll(heroesArray(data)).forEach { m ->
             val (id, name) = m.destructured
             map[normalize(id)] = id
             map[normalize(name)] = id
         }
         return map
+    }
+
+    /** The text of the `"heroes": [ ... ]` array, found by bracket matching that skips string contents. */
+    private fun heroesArray(data: String): String {
+        val key = Regex(""""heroes"\s*:\s*\[""").find(data) ?: return ""
+        val start = key.range.last
+        var depth = 0
+        var inString = false
+        var i = start
+        while (i < data.length) {
+            val c = data[i]
+            when {
+                inString && c == '\\' -> i++
+                c == '"' -> inString = !inString
+                !inString && c == '[' -> depth++
+                !inString && c == ']' -> if (--depth == 0) return data.substring(start, i + 1)
+            }
+            i++
+        }
+        return ""
     }
 
     /** Hero id for an icon file name like "Yu Zhong.png", "x.borg_icon.webp" or "chang'e-portrait.jpg". */

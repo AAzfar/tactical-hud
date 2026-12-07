@@ -6,15 +6,16 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The web HUD (../../index.html) is the single source of truth: it is copied into the APK's
-// assets at build time. The Tailwind CDN script is swapped for the pre-built web/hud.css so the
+// The web HUD (../../index.html + its game data ../../hud-data.js) is the single source of truth:
+// both are copied into the APK's assets at build time. The Tailwind CDN script is swapped for the pre-built web/hud.css so the
 // overlay works offline and starts faster (regenerate with: node android/web/build-css.mjs).
 val webAssetsDir = layout.buildDirectory.dir("generated/webassets")
 val copyWebHud by tasks.registering {
     val page = rootProject.file("../index.html")
+    val data = rootProject.file("../hud-data.js")
     val css = rootProject.file("web/hud.css")
     val stamp = rootProject.file("web/hud.css.stamp")
-    inputs.files(page, css, stamp)
+    inputs.files(page, data, css, stamp)
     outputs.dir(webAssetsDir)
     doLast {
         val out = webAssetsDir.get().asFile.apply { deleteRecursively(); mkdirs() }
@@ -25,6 +26,7 @@ val copyWebHud by tasks.registering {
         html = Regex("""<script>\s*tailwind\.config\s*=[\s\S]*?</script>""").replace(html, "")
         check(!html.contains("tailwind.config")) { "could not strip the inline tailwind.config block" }
         File(out, "index.html").writeText(html)
+        data.copyTo(File(out, "hud-data.js"), overwrite = true)
         css.copyTo(File(out, "hud.css"), overwrite = true)
 
         val hash = MessageDigest.getInstance("SHA-256").digest(page.readBytes())
