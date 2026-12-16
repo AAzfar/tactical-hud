@@ -8,9 +8,9 @@
 // "dataVersion" must go up by 1 on every change. Installed HUDs download this file from the main
 // branch and only switch to it when its dataVersion is higher than the one they already have.
 window.HUD_DATA = {
-  "dataVersion": 1,
+  "dataVersion": 2,
   "patch": "2.2.23",
-  "season": "Season 42",
+  "season": "Season 43",
   "sampleEnemyComp": ["belerick", "hirara", "zhuxin", "obsidia", "marcel"],
   "heroes": [
     { "id": "belerick", "name": "Belerick", "roles": ["Tank"], "lanes": ["Roam", "EXP"], "tags": ["high_hp", "heavy_cc", "high_heal"], "counters": ["Karrie", "Lunox", "Valir", "X.Borg", "Diggie"], "reason": "Punishes fast-hitting marksmen with passive thorns; weak to %HP true damage & slow/kite mages." },
@@ -145,7 +145,8 @@ window.HUD_DATA = {
     { "id": "nana", "name": "Nana", "roles": ["Mage", "Support"], "lanes": ["Mid", "Roam"], "tags": ["burst_magic", "heavy_cc"], "counters": ["Kagura", "Lancelot", "Diggie", "Fanny", "Hayabusa"], "reason": "Molina transform poke mage; dodge Molina Smash and dive past Molina's passive." },
     { "id": "alice", "name": "Alice", "roles": ["Mage", "Tank"], "lanes": ["Mid", "EXP", "Roam"], "tags": ["high_heal", "sustained_magic", "high_mobility"], "counters": ["Baxia", "Valir", "Esmeralda", "Saber", "Franco"], "reason": "Blood Ode drain diver; anti-heal and CC interrupt her lifesteal ult." },
     { "id": "balmond", "name": "Balmond", "roles": ["Fighter"], "lanes": ["Jungle", "EXP"], "tags": ["high_heal", "high_hp"], "counters": ["Baxia", "Valir", "Karrie", "Esmeralda", "X.Borg"], "reason": "Cyclone Sweep sustain jungler; anti-heal and kiting punish his melee spin." },
-    { "id": "miya", "name": "Miya", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["attack_speed", "crit_basic"], "counters": ["Saber", "Hayabusa", "Lancelot", "Natalia", "Belerick"], "reason": "Attack-speed hypercarry; burst her before Moon Blessing stacks and punish with thorns." }
+    { "id": "miya", "name": "Miya", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["attack_speed", "crit_basic"], "counters": ["Saber", "Hayabusa", "Lancelot", "Natalia", "Belerick"], "reason": "Attack-speed hypercarry; burst her before Moon Blessing stacks and punish with thorns." },
+    { "id": "dori", "name": "Dori", "roles": ["Mage"], "lanes": ["Mid"], "tags": ["burst_magic", "heavy_cc"], "counters": ["Lancelot", "Hayabusa", "Fanny", "Ling", "Gusion"], "reason": "S43 ring-zone mage with no ultimate; mark-detonate poke and Starlit Parade stun, but dash assassins slip her rings and dive her." }
   ],
   "items": [
     {
