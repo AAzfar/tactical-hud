@@ -8,17 +8,17 @@
 // "dataVersion" must go up by 1 on every change. Installed HUDs download this file from the main
 // branch and only switch to it when its dataVersion is higher than the one they already have.
 window.HUD_DATA = {
-  "dataVersion": 2,
-  "patch": "2.2.23",
+  "dataVersion": 3,
+  "patch": "2.2.38",
   "season": "Season 43",
-  "sampleEnemyComp": ["belerick", "hirara", "zhuxin", "obsidia", "marcel"],
+  "sampleEnemyComp": ["ruby", "hirara", "zhuxin", "obsidia", "marcel"],
   "heroes": [
     { "id": "belerick", "name": "Belerick", "roles": ["Tank"], "lanes": ["Roam", "EXP"], "tags": ["high_hp", "heavy_cc", "high_heal"], "counters": ["Karrie", "Lunox", "Valir", "X.Borg", "Diggie"], "reason": "Punishes fast-hitting marksmen with passive thorns; weak to %HP true damage & slow/kite mages." },
     { "id": "sun", "name": "Sun", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "tags": ["attack_speed", "high_heal", "summons_clones"], "counters": ["Belerick", "X.Borg", "Terizla", "Ruby", "Odette"], "reason": "Clones trigger massive spell-vamp healing and Belerick thorn passive; AoE fighters melt dopplegangers." },
-    { "id": "obsidia", "name": "Obsidia", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["crit_basic", "burst_phys", "high_mobility"], "counters": ["Belerick", "Lolita", "Hayabusa", "Saber", "Chou"], "reason": "High-tempo S42 marksman; vulnerable to point-and-click dive assassins and thorn reflection." },
+    { "id": "obsidia", "name": "Obsidia", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["crit_basic", "burst_phys", "high_mobility"], "counters": ["Belerick", "Lolita", "Hayabusa", "Saber", "Chou"], "reason": "High-tempo marksman (nerfed in 2.2.38); vulnerable to point-and-click dive assassins and thorn reflection." },
     { "id": "hirara", "name": "Hirara", "roles": ["Assassin", "Fighter"], "lanes": ["Jungle", "EXP"], "tags": ["high_mobility", "burst_phys", "high_heal"], "counters": ["Khufra", "Minsitthar", "Franco", "Phoveus", "Saber"], "reason": "Dash-heavy S42 skirmisher; grounded completely by Minsitthar ult, Khufra ball, or suppress." },
     { "id": "marcel", "name": "Marcel", "roles": ["Support", "Tank"], "lanes": ["Roam"], "tags": ["shield_heavy", "heavy_cc", "high_heal"], "counters": ["Diggie", "Esmeralda", "Valentina", "Baxia", "Valir"], "reason": "S42 utility vanguard with heavy team shields/peel; countered by Esmeralda shield-steal & Diggie." },
-    { "id": "masha", "name": "Masha", "roles": ["Fighter", "Tank"], "lanes": ["EXP", "Roam"], "tags": ["high_hp", "burst_phys", "attack_speed"], "counters": ["Karrie", "Valir", "X.Borg", "Melissa", "Lunox"], "reason": "Triple HP bar diver; %HP shredders and perpetual slow/knockback deny her backline dive." },
+    { "id": "masha", "name": "Masha", "roles": ["Fighter", "Tank"], "lanes": ["EXP", "Roam"], "tags": ["high_hp", "burst_phys", "attack_speed"], "counters": ["Karrie", "Valir", "X.Borg", "Melissa", "Lunox"], "reason": "Triple HP bar diver; 2.2.38 trades her chase and stun for 60% Feral attack speed. %HP shredders and slow/knockback deny her dive." },
     { "id": "irithel", "name": "Irithel", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["crit_basic", "burst_phys", "high_mobility"], "counters": ["Belerick", "Saber", "Brody", "Clint", "Hayabusa"], "reason": "Mobile AoE crit monster late-game; bully early with lane dominators or reflect crit damage." },
     { "id": "brody", "name": "Brody", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["burst_phys", "heavy_cc"], "counters": ["Lolita", "Hayabusa", "Lancelot", "Clint", "Natalia"], "reason": "Strong early-mid burst marksman; mobile untargetable assassins dodge his lock-on ult." },
     { "id": "eudora", "name": "Eudora", "roles": ["Mage"], "lanes": ["Mid"], "tags": ["burst_magic", "heavy_cc"], "counters": ["Kagura", "Lancelot", "Chou", "Diggie", "Valentina"], "reason": "Single-target stun-burst; immune frames (Kagura/Lancelot) or Diggie ult neutralize her combo." },
@@ -40,7 +40,7 @@ window.HUD_DATA = {
     { "id": "tigreal", "name": "Tigreal", "roles": ["Tank"], "lanes": ["Roam"], "tags": ["heavy_cc", "high_hp"], "counters": ["Diggie", "Valir", "Akai", "Valentina", "Karrie"], "reason": "Devastating flicker-set tank; Diggie's Time Journey completely cancels his Sacred Hammer." },
     { "id": "franco", "name": "Franco", "roles": ["Tank"], "lanes": ["Roam"], "tags": ["heavy_cc", "high_hp"], "counters": ["Tigreal", "Atlas", "Diggie", "Wanwan", "Chou"], "reason": "Single-target hook & suppress; tanky engage setters punish him if he misses hooks." },
     { "id": "ling", "name": "Ling", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["high_mobility", "crit_basic", "burst_phys"], "counters": ["Khufra", "Minsitthar", "Saber", "Ruby", "Phoveus"], "reason": "Wall-hopping crit assassin; point-and-click CC or Minsitthar ult prevents Tempest of Blades." },
-    { "id": "lancelot", "name": "Lancelot", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["high_mobility", "burst_phys"], "counters": ["Khufra", "Minsitthar", "Phoveus", "Ruby", "Chou"], "reason": "Unlimited dashes through unmarked targets; anti-dash lockdown stops his Puncture resets." },
+    { "id": "lancelot", "name": "Lancelot", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["high_mobility", "burst_phys"], "counters": ["Khufra", "Minsitthar", "Phoveus", "Ruby", "Chou"], "reason": "Unlimited dashes through unmarked targets; 2.2.38 favours damage builds. Anti-dash lockdown stops his Puncture resets." },
     { "id": "hayabusa", "name": "Hayabusa", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["high_mobility", "burst_phys"], "counters": ["Minsitthar", "Khufra", "Saber", "Sun", "Argus"], "reason": "Shadow-blinking burst assassin; Sun clones split his Shadow Kill damage and Minsitthar locks shadows." },
     { "id": "nolan", "name": "Nolan", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["high_mobility", "burst_phys"], "counters": ["Khufra", "Phoveus", "Franco", "Saber", "Minsitthar"], "reason": "Low-cooldown rift burst; Phoveus gains free passive resets from every Nolan dash." },
     { "id": "suyou", "name": "Suyou", "roles": ["Assassin", "Fighter"], "lanes": ["Jungle", "EXP"], "tags": ["burst_phys", "high_mobility", "high_heal"], "counters": ["Phoveus", "Khufra", "Ruby", "Valir", "Karrie"], "reason": "Tap/hold dual-form S42 meta jungler; heavy CC interrupts his hold-state damage reduction." },
@@ -75,7 +75,7 @@ window.HUD_DATA = {
     { "id": "ixia", "name": "Ixia", "roles": ["Marksman"], "lanes": ["Gold"], "tags": ["attack_speed", "high_heal"], "counters": ["Hayabusa", "Lancelot", "Saber", "Natalia", "Gusion"], "reason": "Immobile lifesteal ray marksman; divers reach her before Star Lance stacks build." },
     { "id": "novaria", "name": "Novaria", "roles": ["Mage"], "lanes": ["Mid", "Roam"], "tags": ["burst_magic"], "counters": ["Lancelot", "Fanny", "Hayabusa", "Ling", "Saber"], "reason": "Wall-piercing sniper mage; assassins who close the gap delete her low HP pool." },
     { "id": "julian", "name": "Julian", "roles": ["Fighter", "Mage"], "lanes": ["Jungle", "EXP"], "tags": ["burst_magic", "heavy_cc", "high_mobility"], "counters": ["Minsitthar", "Phoveus", "Khufra", "Diggie", "Esmeralda"], "reason": "Combo-enhancing hybrid diver; Phoveus and Minsitthar punish his scythe/sword dashes." },
-    { "id": "edith", "name": "Edith", "roles": ["Tank", "Marksman"], "lanes": ["Roam", "EXP"], "tags": ["heavy_cc", "high_hp", "attack_speed"], "counters": ["Karrie", "Valir", "Diggie", "X.Borg", "Lunox"], "reason": "Phylax tank turns into a Wrath marksman; true damage and kiting outlast both forms." },
+    { "id": "edith", "name": "Edith", "roles": ["Tank", "Marksman"], "lanes": ["Roam", "EXP"], "tags": ["heavy_cc", "high_hp", "attack_speed"], "counters": ["Karrie", "Valir", "Diggie", "X.Borg", "Lunox"], "reason": "Phylax tank turns into a Wrath marksman (magic-scaling attacks since 2.2.38); true damage and kiting outlast both forms." },
     { "id": "yin", "name": "Yin", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "tags": ["burst_phys", "heavy_cc"], "counters": ["Diggie", "Kagura", "Lolita", "Melissa", "Chou"], "reason": "Isolates a target in Lie's domain; Diggie purify and immunity frames waste his ult." },
     { "id": "xavier", "name": "Xavier", "roles": ["Mage"], "lanes": ["Mid"], "tags": ["burst_magic", "sustained_magic"], "counters": ["Lancelot", "Gusion", "Hayabusa", "Ling", "Fanny"], "reason": "Long-range multi-hit laser mage; assassins exploit his slow transcendence ramp." },
     { "id": "aamon", "name": "Aamon", "roles": ["Assassin"], "lanes": ["Jungle"], "tags": ["burst_magic", "high_mobility"], "counters": ["Saber", "Khufra", "Franco", "Kaja", "Phoveus"], "reason": "Invisible shard-burst assassin; point-and-click lockdown catches him out of stealth." },
@@ -157,7 +157,7 @@ window.HUD_DATA = {
         "Tank/Roam",
         "Fighter/Bruiser"
       ],
-      "patchNote": "Patch 2.2.23: 40 Phys & 40 Mag Def + scaling hybrid defense; reduces enemy Shield & HP Regen by 60% and lowers Attack Speed.",
+      "patchNote": "40 Phys & 40 Mag Def + scaling hybrid defense; reduces enemy Shield & HP Regen by 60% and lowers Attack Speed.",
       "triggerTags": [
         "high_heal",
         "shield_heavy",
